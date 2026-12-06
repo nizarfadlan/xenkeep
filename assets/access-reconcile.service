@@ -5,7 +5,7 @@ Wants=network-online.target xenkeep-agent.service
 [Service]
 Type=oneshot
 User=root
-ExecStart=/usr/bin/flock --nonblock /run/xenkeep-access/lock /usr/local/libexec/access-reconcile.py
+ExecStart=/usr/bin/flock --nonblock /run/xenkeep-access/lock /opt/xenkeep/xenkeep-guest/xenkeep-guest access-reconcile
 TimeoutStartSec=55
 UMask=0077
 NoNewPrivileges=true

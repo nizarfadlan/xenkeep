@@ -76,6 +76,11 @@ components:
     artifact: https://ftp.postgresql.org/pub/source/v18.7/postgresql-18.7.tar.bz2
     sha256: 441dfae4280cae3e0425e5f876f80559fb0731c140f1aae22b3e5a54d0411bfd
     container_digest: null
+  xenkeep-guest:
+    version: "0.0.2"
+    source: https://github.com/nizarfadlan/xenkeep/releases/tag/v0.0.2
+    artifact: https://github.com/nizarfadlan/xenkeep/releases/download/v0.0.2/xenkeep-guest-v0.0.2-x86_64-unknown-linux-musl.tar.gz
+    sha256: 05b046b46d51a20c184d6ddcb68a3c70b7c097014d1941868751fdd866555a25
   vault-test:
     version: "2.2.2"
     source: https://github.com/hashicorp/vault/releases/tag/v2.2.2

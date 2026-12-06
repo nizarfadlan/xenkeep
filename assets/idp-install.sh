@@ -50,7 +50,7 @@ def entry():
         run(['/usr/bin/systemctl', 'restart', 'xenkeep-agent.service'])
         enable(['keycloak.service'])
         return
-    selected = pins(['keycloak', 'postgresql', 'caddy', 'java21'])
+    selected = pins(['keycloak', 'postgresql', 'caddy', 'java21', 'xenkeep-guest'])
     if selected['keycloak']['version'] != '26.8.2' or selected['postgresql']['version'] != '18.7' or not selected['java21']['version'].startswith('21.'):
         raise Incident('unsupported identity component version')
     for command in ('make', 'gcc', 'pkg-config', 'openssl', 'runuser', 'curl', 'systemctl'):
@@ -115,7 +115,7 @@ def entry():
  health-enabled=true
  metrics-enabled=true
 '''.replace('\n ', '\n'))
-    atomic('/usr/local/libexec/access-reconcile.py', trusted(ASSETS / 'access-reconcile.py').read_bytes(), 0o700)
+    Path('/usr/local/libexec/access-reconcile.py').unlink(missing_ok=True)
     proxy = trusted(ASSETS / 'proxy.conf').read_text().replace('@HOST@', value['host']).replace('@ADDRESS@', ip_literal(value['address'])).replace('@MANAGEMENT@', value['management_cidr']).replace('@LOGIN@', ' '.join(value['login_cidrs']))
     atomic('/etc/caddy/Caddyfile', proxy)
     # The proxy alone owns TLS keys; service credentials are delivered by Agent.
