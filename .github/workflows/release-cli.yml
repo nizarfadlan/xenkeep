@@ -1,4 +1,4 @@
-name: Release
+name: Release CLI
 
 on:
   push:
@@ -23,6 +23,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
+      - name: Verify tag matches crate version
+        run: test "${GITHUB_REF_NAME#v}" = "$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[]|select(.name=="xenkeep-cli").version')"
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev pkg-config
       - run: rustup toolchain install
@@ -39,40 +41,21 @@ jobs:
           cp "target/${target}/release/xenkeep" stage/
           cp LICENSE README.md config.example.yaml stage/
           tar -C stage -czf "dist/${archive}" xenkeep LICENSE README.md config.example.yaml
-          shasum -a 256 "dist/${archive}" > "dist/${archive}.sha256"
+          (cd dist && shasum -a 256 "${archive}" > "${archive}.sha256")
+      - uses: anchore/sbom-action@v0
+        with:
+          file: target/${{ matrix.target }}/release/xenkeep
+          format: spdx-json
+          output-file: dist/xenkeep-${{ github.ref_name }}-${{ matrix.target }}.spdx.json
+          upload-artifact: false
       - uses: actions/upload-artifact@v7
         with:
           name: release-${{ matrix.target }}
           path: dist/*
           if-no-files-found: error
 
-  guest:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - run: rustup toolchain install
-      - run: rustup target add x86_64-unknown-linux-musl
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo build --release --locked -p xenkeep-guest --target x86_64-unknown-linux-musl
-      - name: Package guest archive
-        shell: bash
-        run: |
-          set -euo pipefail
-          target=x86_64-unknown-linux-musl
-          archive="xenkeep-guest-${GITHUB_REF_NAME}-${target}.tar.gz"
-          file "target/${target}/release/xenkeep-guest" | grep -Eq 'static(-pie)? linked'
-          mkdir -p dist stage
-          install -m 0755 "target/${target}/release/xenkeep-guest" stage/
-          tar -C stage --owner=0 --group=0 --numeric-owner -czf "dist/${archive}" xenkeep-guest
-          (cd dist && shasum -a 256 "${archive}" > "${archive}.sha256")
-      - uses: actions/upload-artifact@v7
-        with:
-          name: release-guest
-          path: dist/*
-          if-no-files-found: error
-
   publish:
-    needs: [build, guest]
+    needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -87,7 +70,10 @@ jobs:
       - uses: actions/attest-build-provenance@v4
         with:
           subject-path: dist/*.tar.gz
+      - uses: sigstore/cosign-installer@v3
+      - name: Sign release archives
+        run: for f in dist/*.tar.gz; do cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"; done
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes --prerelease
+        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes --title "xenkeep $GITHUB_REF_NAME" --latest

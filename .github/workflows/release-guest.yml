@@ -1,0 +1,79 @@
+name: Release guest
+
+on:
+  push:
+    tags: ["guest-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            os: ubuntu-latest
+            platform: linux/amd64
+          - target: aarch64-unknown-linux-musl
+            os: ubuntu-24.04-arm
+            platform: linux/arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify tag matches crate version
+        run: test "${GITHUB_REF_NAME#guest-v}" = "$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[]|select(.name=="xenkeep-guest").version')"
+      - id: version
+        run: echo "value=${GITHUB_REF_NAME#guest-}" >> "$GITHUB_OUTPUT"
+      - run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - run: rustup toolchain install
+      - run: rustup target add ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --locked -p xenkeep-guest --target ${{ matrix.target }}
+      - name: Package guest archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#guest-}"
+          target='${{ matrix.target }}'
+          archive="xenkeep-guest-${version}-${target}.tar.gz"
+          file "target/${target}/release/xenkeep-guest" | grep -Eq 'static(-pie)? linked'
+          mkdir -p dist stage
+          install -m 0755 "target/${target}/release/xenkeep-guest" stage/
+          tar -C stage --owner=0 --group=0 --numeric-owner -czf "dist/${archive}" xenkeep-guest
+          (cd dist && shasum -a 256 "${archive}" > "${archive}.sha256")
+      - uses: anchore/sbom-action@v0
+        with:
+          file: target/${{ matrix.target }}/release/xenkeep-guest
+          format: spdx-json
+          output-file: dist/xenkeep-guest-${{ steps.version.outputs.value }}-${{ matrix.target }}.spdx.json
+          upload-artifact: false
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-guest-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+          path: dist/
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: dist/*.tar.gz
+      - uses: sigstore/cosign-installer@v3
+      - name: Sign release archives
+        run: for f in dist/*.tar.gz; do cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"; done
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "xenkeep-guest ${GITHUB_REF_NAME#guest-}" --notes "Static xenkeep-guest binary for provisioned VMs. Pinned in versions.lock.yaml; not installed by hand." --latest=false
