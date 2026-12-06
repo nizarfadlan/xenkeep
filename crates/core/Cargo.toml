@@ -19,7 +19,7 @@ serde_json.workspace = true
 sha2.workspace = true
 tempfile.workspace = true
 keyring.workspace = true
-age = { version = "0.11", default-features = false, features = ["armor"] }
+age = { version = "0.13", default-features = false, features = ["armor"] }
 tar = "0.4"
 
 [target.'cfg(target_os = "macos")'.dependencies]
