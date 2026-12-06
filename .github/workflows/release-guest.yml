@@ -37,7 +37,7 @@ jobs:
           version="${GITHUB_REF_NAME#guest-}"
           target='${{ matrix.target }}'
           archive="xenkeep-guest-${version}-${target}.tar.gz"
-          file "target/${target}/release/xenkeep-guest" | grep -Eq 'static(-pie)? linked'
+          file "target/${target}/release/xenkeep-guest" | grep -Eq 'static(-pie)? linked|statically linked'
           mkdir -p dist stage
           install -m 0755 "target/${target}/release/xenkeep-guest" stage/
           tar -C stage --owner=0 --group=0 --numeric-owner -czf "dist/${archive}" xenkeep-guest

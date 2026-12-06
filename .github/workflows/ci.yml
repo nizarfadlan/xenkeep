@@ -60,7 +60,7 @@ jobs:
       - run: rustup target add ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --locked -p xenkeep-guest --target ${{ matrix.target }}
-      - run: file target/${{ matrix.target }}/debug/xenkeep-guest | grep -Eq 'static(-pie)? linked'
+      - run: file target/${{ matrix.target }}/debug/xenkeep-guest | grep -Eq 'static(-pie)? linked|statically linked'
   guest-smoke:
     strategy:
       matrix:
