@@ -6,10 +6,10 @@ Milestones are ordered; each milestone depends on the previous one.
 
 **Goal:** Make xenkeep installable and usable by a new operator using the published docs.
 
-- [ ] Resolve every null pin in `versions.lock.yaml`.
+- [x] Resolve every null pin in `versions.lock.yaml`.
 - [ ] Publish tagged release binaries for Linux and macOS (x86_64, aarch64) with checksums and build provenance.
-- [ ] Publish an mdBook documentation site on GitHub Pages.
-- [ ] Document a single-host lab quickstart.
+- [ ] Publish the documentation site (Astro + Starlight) at https://xenkeep.nizarfadlan.dev.
+- [x] Document a single-host lab quickstart.
 
 **Done when:** A new user goes from release download to `xenkeep ssh app01` by following the docs alone.
 
@@ -75,5 +75,5 @@ Milestones are ordered; each milestone depends on the previous one.
 **Goal:** Improve release trust, guest coverage, and accessibility of project documentation.
 
 - [ ] Supply-chain hardening: SBOM per release and signed artifacts.
-- [ ] Add arm64 guest templates.
-- [ ] Translate documentation.
+- [x] Make guests arm64-ready (per-platform pins, aarch64 `xenkeep-guest`); real arm64 guests await XCP-ng ARM GA.
+- [x] Translate documentation (Bahasa Indonesia).
