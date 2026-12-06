@@ -233,21 +233,8 @@ impl SshOpenBaoInfrastructure {
         Ok(true)
     }
 
-    fn agent_pin() -> Result<(String, String)> {
-        let lock: serde_yaml::Value =
-            serde_yaml::from_str(include_str!("../../../versions.lock.yaml"))
-                .map_err(|_| Error::InvalidConfig("invalid component lock".into()))?;
-        let component = &lock["components"]["openbao"];
-        let url = component["artifact"]
-            .as_str()
-            .ok_or_else(|| Error::UnsupportedCapability("pinned OpenBao agent archive".into()))?
-            .to_owned();
-        let digest = component["sha256"]
-            .as_str()
-            .filter(|value| value.len() == 64 && value.bytes().all(|b| b.is_ascii_hexdigit()))
-            .ok_or_else(|| Error::UnsupportedCapability("pinned OpenBao archive checksum".into()))?
-            .to_owned();
-        Ok((url, digest))
+    fn agent_pin(platform: crate::pins::Platform) -> Result<crate::pins::Artifact> {
+        crate::pins::artifact("openbao", platform)
     }
 }
 
@@ -585,27 +572,22 @@ impl crate::engine::SecretInfrastructure for SshOpenBaoInfrastructure {
             &config.infra.host,
         )?;
         crate::enrollment::render_openbao_service(&network.to_string())?;
-        let lock: serde_yaml::Value =
-            serde_yaml::from_str(include_str!("../../../versions.lock.yaml"))
-                .map_err(|_| Error::InvalidConfig("invalid component lock".into()))?;
-        let alloy = &lock["components"]["alloy"];
-        let alloy_artifact_url = alloy["artifact"]
-            .as_str()
-            .filter(|value| {
-                value.starts_with("https://github.com/grafana/alloy/releases/download/")
-            })
-            .ok_or_else(|| Error::UnsupportedCapability("pinned Alloy artifact URL".into()))?;
-        let alloy_sha256 = alloy["sha256"]
-            .as_str()
-            .filter(|value| value.len() == 64 && value.bytes().all(|byte| byte.is_ascii_hexdigit()))
-            .ok_or_else(|| Error::UnsupportedCapability("pinned Alloy artifact checksum".into()))?;
+        let alloy = crate::pins::artifact("alloy", config.xo.platform)?;
+        if !alloy
+            .url
+            .starts_with("https://github.com/grafana/alloy/releases/download/")
+        {
+            return Err(Error::UnsupportedCapability(
+                "pinned Alloy artifact URL".into(),
+            ));
+        }
         let loki_host = crate::access::grafana_fqdn(config);
         let loki_ca_cert_pem = Self::tls_ca_bundle(config)?.ok_or_else(|| {
             Error::InvalidConfig("trusted Loki CA is required for audit shipping".into())
         })?;
         let loki_ca_cert_pem = String::from_utf8(loki_ca_cert_pem)
             .map_err(|_| Error::InvalidConfig("Loki CA bundle must be UTF-8 PEM".into()))?;
-        let (artifact_url, sha256) = Self::agent_pin()?;
+        let agent_pin = Self::agent_pin(config.xo.platform)?;
         let nodes = server_nodes(config)?;
         for &(host, address) in &nodes {
             let alias = crate::access::fqdn(config, host);
@@ -631,8 +613,8 @@ impl crate::engine::SecretInfrastructure for SshOpenBaoInfrastructure {
                 .join(",");
             let transit_seal = config.secrets.unseal == crate::config::UnsealMode::Transit;
             let mut body = json!({
-                "artifact_url":artifact_url,
-                "sha256":sha256,
+                "artifact_url":&agent_pin.url,
+                "sha256":&agent_pin.sha256,
                 "address":address.to_string(),
                 "management_cidr":network.to_string(),
                 "node_id":host,
@@ -644,8 +626,8 @@ impl crate::engine::SecretInfrastructure for SshOpenBaoInfrastructure {
                 "server_key_pem":server.private_key,
                 "loki_host":loki_host,
                 "loki_ca_cert_pem":loki_ca_cert_pem,
-                "alloy_artifact_url":alloy_artifact_url,
-                "alloy_sha256":alloy_sha256,
+                "alloy_artifact_url":&alloy.url,
+                "alloy_sha256":&alloy.sha256,
                 "alloy_config":include_str!("../../../assets/alloy.conf"),
                 "audit_shipper_unit":include_str!("../../../assets/audit-shipper.service"),
             });
@@ -696,13 +678,19 @@ impl crate::engine::SecretInfrastructure for SshOpenBaoInfrastructure {
         } else {
             require_certificates(config)?
         };
+        let agent_pin = Self::agent_pin(config.xo.platform)?;
+        let guest_version = crate::pins::version("xenkeep-guest")?;
+        let guest_pin = crate::pins::artifact("xenkeep-guest", config.xo.platform)?;
         Ok(GuestPublicConfig {
             backend_addr: config.secrets.addr.clone(),
             ca_pem,
             ssh_user_ca: self.ssh_user_ca.clone(),
             bootstrap_authorized_key: crate::ssh::bootstrap_public_key(&config.management).await?,
-            agent_archive_url: Self::agent_pin()?.0,
-            agent_archive_sha256: Self::agent_pin()?.1,
+            agent_archive_url: agent_pin.url,
+            agent_archive_sha256: agent_pin.sha256,
+            guest_version,
+            guest_archive_url: guest_pin.url,
+            guest_archive_sha256: guest_pin.sha256,
             kv_mount: config.secrets.kv_mount.clone(),
             kv_prefix: config.secrets.kv_prefix.clone(),
             reload_services: units(config),
@@ -742,9 +730,7 @@ impl crate::engine::SecretInfrastructure for SshOpenBaoInfrastructure {
     }
 }
 
-pub fn identity_install_preflight() -> Result<()> {
-    let lock: serde_yaml::Value = serde_yaml::from_str(include_str!("../../../versions.lock.yaml"))
-        .map_err(|_| Error::InvalidConfig("invalid component lock".into()))?;
+pub fn identity_install_preflight(config: &Config) -> Result<()> {
     for name in [
         "keycloak",
         "postgresql",
@@ -756,21 +742,13 @@ pub fn identity_install_preflight() -> Result<()> {
         "alloy",
         "node-exporter",
     ] {
-        let component = &lock["components"][name];
-        if component["version"]
-            .as_str()
-            .is_none_or(|value| value.is_empty() || value.contains('x'))
-            || component["sha256"].as_str().is_none_or(|value| {
-                value.len() != 64 || !value.bytes().all(|byte| byte.is_ascii_hexdigit())
-            })
-            || component["artifact"]
-                .as_str()
-                .is_none_or(|value| !value.starts_with("https://"))
-        {
+        let version = crate::pins::version(name)?;
+        if version.is_empty() || version.contains('x') {
             return Err(Error::UnsupportedCapability(format!(
                 "verified artifact pin required for {name}; identity installation stopped before guest mutation"
             )));
         }
+        crate::pins::artifact(name, config.xo.platform)?;
     }
     Ok(())
 }
@@ -804,7 +782,7 @@ fn idp_request(config: &Config, operation: &str) -> Result<serde_json::Map<Strin
 }
 
 pub async fn install_identity_services(config: &Config) -> Result<()> {
-    identity_install_preflight()?;
+    identity_install_preflight(config)?;
     let idp = config
         .keycloak
         .address

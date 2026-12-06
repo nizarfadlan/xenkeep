@@ -190,7 +190,7 @@ async fn cluster_state(client: &VaultClient) -> Result<(String, BackupSeal)> {
 fn backup_versions() -> Result<BTreeMap<String, String>> {
     let lock: VersionLock = serde_yaml::from_str(include_str!("../../../versions.lock.yaml"))
         .map_err(|_| Error::InvalidConfig("invalid checked-in component version lock".into()))?;
-    if lock.format != 1 {
+    if lock.format != 2 {
         return Err(Error::UnsupportedCapability(
             "unsupported component version lock format".into(),
         ));

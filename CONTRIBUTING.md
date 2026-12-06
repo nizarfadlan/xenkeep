@@ -5,7 +5,6 @@ Thanks for contributing. Keep changes focused and make operational consequences 
 ## Prerequisites
 
 - Rust stable.
-- Python 3 for asset tests.
 - Docker for the opt-in compatibility suite.
 
 ## Checks

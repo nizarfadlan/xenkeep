@@ -518,32 +518,30 @@ impl<V: VmBackend, D: DnsBackend> VmDnsEngine<V, D> {
             .any(|member| member.host == name)
             && name != self.config.infra.host
         {
-            value["users"][0]["sudo"] = serde_json::json!(
-                "ALL=(root) NOPASSWD: /usr/local/sbin/xenkeep-openbao-install \"\""
-            );
+            value["users"][0]["sudo"] = serde_json::json!(format!(
+                "ALL=(root) NOPASSWD: {} openbao-install",
+                crate::pins::GUEST_BIN
+            ));
             value["packages"] =
-                serde_json::json!(["python3", "util-linux", "ca-certificates", "nftables"]);
-            value["write_files"] = serde_json::json!([{"path":"/usr/local/sbin/xenkeep-openbao-install","permissions":"0755","content":include_str!("../../../assets/openbao-install.sh")}]);
-            value["runcmd"] = serde_json::json!([]);
+                serde_json::json!(["curl", "util-linux", "ca-certificates", "nftables"]);
+            value["write_files"] = serde_json::json!([{"path":"/usr/local/libexec/xenkeep-guest-fetch","permissions":"0700","content":include_str!("../../../assets/guest-fetch.sh")}]);
+            value["runcmd"] =
+                serde_json::json!([crate::pins::guest_fetch_runcmd(self.config.xo.platform)?]);
         }
         if name == self.config.infra.host {
             value["users"][0]["sudo"] = if self.config.secrets.host.is_empty() {
-                serde_json::json!("ALL=(root) NOPASSWD: /usr/local/sbin/xenkeep-dns-manager \"\"")
+                serde_json::json!(format!(
+                    "ALL=(root) NOPASSWD: {} dns-manager",
+                    crate::pins::GUEST_BIN
+                ))
             } else {
-                serde_json::json!(
-                    "ALL=(root) NOPASSWD: /usr/local/sbin/xenkeep-dns-manager \"\", /usr/local/sbin/xenkeep-openbao-install \"\""
-                )
+                serde_json::json!(format!(
+                    "ALL=(root) NOPASSWD: {} dns-manager, {} openbao-install",
+                    crate::pins::GUEST_BIN,
+                    crate::pins::GUEST_BIN
+                ))
             };
-            let pins: serde_yaml::Value =
-                serde_yaml::from_str(include_str!("../../../versions.lock.yaml"))
-                    .map_err(|_| Error::InvalidConfig("invalid component pins".into()))?;
-            let artifact = pins["components"]["coredns"]["artifact"]
-                .as_str()
-                .ok_or_else(|| Error::UnsupportedCapability("pinned CoreDNS artifact".into()))?;
-            let hash = pins["components"]["coredns"]["sha256"]
-                .as_str()
-                .filter(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
-                .ok_or_else(|| Error::UnsupportedCapability("pinned CoreDNS sha256".into()))?;
+            let pin = crate::pins::artifact("coredns", self.config.xo.platform)?;
             let address = self
                 .config
                 .infra
@@ -559,40 +557,19 @@ impl<V: VmBackend, D: DnsBackend> VmDnsEngine<V, D> {
                 self.config.dns.zone,
                 self.config.dns.hosts_file.display()
             );
-            let bootstrap = r#"import json, subprocess, hashlib, tarfile, urllib.request, os
-from pathlib import Path
-c=json.loads(Path('/etc/xenkeep/bootstrap.json').read_text())
-if os.uname().machine != 'x86_64': raise SystemExit('pinned CoreDNS platform requires x86_64')
-data=urllib.request.urlopen(c['artifact'],timeout=30).read()
-if hashlib.sha256(data).hexdigest()!=c['sha256']: raise SystemExit('CoreDNS digest mismatch')
-import io
-with tarfile.open(fileobj=io.BytesIO(data)) as t:
-    b=t.extractfile('coredns')
-    if b is None: raise SystemExit('CoreDNS binary absent')
-    Path('/usr/local/bin/coredns').write_bytes(b.read())
-os.chmod('/usr/local/bin/coredns',0o755)
-p=Path(c['hosts_file']); p.parent.mkdir(parents=True,exist_ok=True)
-if not p.exists():
-    p.touch(); p.chmod(0o644)
-subprocess.run(['systemctl','daemon-reload'],check=True)
-subprocess.run(['systemctl','enable','--now','coredns.service'],check=True)
-"#;
             value["packages"] =
-                serde_json::json!(["python3", "util-linux", "ca-certificates", "nftables"]);
-            let mut write_files = vec![
-                serde_json::json!({"path":"/usr/local/sbin/xenkeep-dns-manager","permissions":"0755","content":include_str!("../../../assets/dns-manager.sh")}),
-            ];
-            if !self.config.secrets.host.is_empty() {
-                write_files.push(serde_json::json!({"path":"/usr/local/sbin/xenkeep-openbao-install","permissions":"0755","content":include_str!("../../../assets/openbao-install.sh")}));
-            }
-            write_files.extend([
+                serde_json::json!(["curl", "util-linux", "ca-certificates", "nftables"]);
+            let write_files = vec![
+                serde_json::json!({"path":"/usr/local/libexec/xenkeep-guest-fetch","permissions":"0700","content":include_str!("../../../assets/guest-fetch.sh")}),
                 serde_json::json!({"path":"/etc/xenkeep/Corefile","permissions":"0644","content":corefile}),
-                serde_json::json!({"path":"/etc/xenkeep/bootstrap.json","permissions":"0644","content":serde_json::json!({"artifact":artifact,"sha256":hash,"hosts_file":self.config.dns.hosts_file,"zone":self.config.dns.zone,"cidr":self.config.dns.cidr}).to_string()}),
-                serde_json::json!({"path":"/etc/xenkeep/bootstrap.py","permissions":"0644","content":bootstrap}),
+                serde_json::json!({"path":"/etc/xenkeep/bootstrap.json","permissions":"0644","content":serde_json::json!({"artifact":pin.url,"sha256":pin.sha256,"hosts_file":self.config.dns.hosts_file,"zone":self.config.dns.zone,"cidr":self.config.dns.cidr}).to_string()}),
                 serde_json::json!({"path":"/etc/systemd/system/coredns.service","permissions":"0644","content":"[Unit]\nAfter=network-online.target\nWants=network-online.target\n[Service]\nExecStart=/usr/local/bin/coredns -conf /etc/xenkeep/Corefile\nDynamicUser=yes\nAmbientCapabilities=CAP_NET_BIND_SERVICE\nCapabilityBoundingSet=CAP_NET_BIND_SERVICE\nNoNewPrivileges=yes\nProtectSystem=strict\nProtectHome=yes\nRestart=on-failure\n[Install]\nWantedBy=multi-user.target\n"}),
-            ]);
+            ];
             value["write_files"] = serde_json::json!(write_files);
-            value["runcmd"] = serde_json::json!([["python3", "/etc/xenkeep/bootstrap.py"]]);
+            value["runcmd"] = serde_json::json!([
+                crate::pins::guest_fetch_runcmd(self.config.xo.platform)?,
+                [crate::pins::GUEST_BIN, "coredns-bootstrap"]
+            ]);
         }
         let yaml = serde_yaml::to_string(&value)
             .map_err(|_| Error::InvalidConfig("cannot encode cloud-init".into()))?;

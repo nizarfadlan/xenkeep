@@ -60,6 +60,8 @@ pub struct Config {
 #[serde(deny_unknown_fields)]
 pub struct XoConfig {
     pub url: String,
+    #[serde(default)]
+    pub platform: crate::pins::Platform,
     // A backend/keychain reference, never a local plaintext token file.
     pub token_path: String,
     pub pool: String,
