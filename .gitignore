@@ -3,3 +3,6 @@ __pycache__/
 *.pyc
 /config.yaml
 .DS_Store
+/site/node_modules/
+/site/dist/
+/site/.astro/

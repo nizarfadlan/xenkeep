@@ -1,0 +1,80 @@
+---
+title: Siapkan XCP-ng dengan pengelolaan rahasia, SSO, dan DNS terintegrasi.
+description: Siapkan VM XCP-ng dengan OpenBao, Keycloak, DNS, cadangan terenkripsi, dan observabilitas melalui satu CLI Rust.
+template: splash
+hero:
+  title: Siapkan XCP-ng dengan pengelolaan rahasia, SSO, dan DNS terintegrasi.
+  tagline: Siapkan VM XCP-ng dengan pengelolaan rahasia OpenBao, PKI dan SSH CA, Keycloak OIDC, DNS, cadangan, dan observabilitas melalui satu CLI Rust.
+  image:
+    alt: Logo xenkeep berupa menara benteng dan lubang kunci
+    dark: ../../../assets/logo-dark.svg
+    light: ../../../assets/logo-light.svg
+  actions:
+    - text: Mulai cepat
+      link: /id/getting-started/quickstart/
+      icon: right-arrow
+    - text: GitHub
+      link: https://github.com/nizarfadlan/xenkeep
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+:::caution[Perangkat lunak alfa]
+xenkeep masih dalam tahap alfa dan belum siap digunakan di lingkungan produksi. Tinjau konfigurasi, rencana pemulihan, dan prosedur keamanan sebelum menghubungkannya ke infrastruktur sungguhan.
+:::
+
+## Instal dan siapkan infrastruktur
+
+Instal CLI, siapkan `config.yaml` dari [contoh](https://github.com/nizarfadlan/xenkeep/blob/main/config.example.yaml), lalu ganti semua nilai `REPLACE` sebelum menyiapkan infrastruktur.
+
+```sh
+curl -fsSL https://xenkeep.nizarfadlan.dev/install.sh | sh
+
+xenkeep provision infra --acknowledge-custody
+xenkeep provision idp
+xenkeep provision oidc
+xenkeep vm create app01
+xenkeep ssh app01
+```
+
+Bootstrap infrastruktur pertama memerlukan `XOA_TOKEN` hanya sampai token API XO dipindahkan ke OpenBao. [Panduan mulai cepat](/id/getting-started/quickstart/) menunjukkan cara memasukkan token tanpa menampilkannya dan kapan harus menghapus variabel tersebut.
+
+Skrip instalasi memeriksa checksum rilis. Gunakan [panduan verifikasi rilis](/id/reference/verifying-releases/) untuk memverifikasi tanda tangan dan asal-usul build secara independen.
+
+## Yang dikelola xenkeep
+
+<CardGrid stagger>
+  <Card title="Siklus hidup VM">
+    Buat, daftarkan, tampilkan, dan hapus VM melalui Xen Orchestra, lengkap dengan pendaftaran DNS.
+  </Card>
+  <Card title="Pengelolaan rahasia OpenBao">
+    Inisialisasi Shamir atau Raft tiga node dengan Transit auto-unseal; kelola KV, PKI, SSH CA, dan AppRole.
+  </Card>
+  <Card title="Pendaftaran guest">
+    Kirim SecretID terbungkus yang hanya dapat digunakan sekali melalui cloud-init dan jalankan OpenBao Agent pada guest.
+  </Card>
+  <Card title="Identitas dan akses">
+    Kelola realm, klien, grup, dan pengguna Keycloak; konfigurasikan OIDC untuk OpenBao, XO, dan Grafana; terbitkan sertifikat SSH bertanda tangan dengan `xenkeep ssh`.
+  </Card>
+  <Card title="Pemulihan terenkripsi">
+    Buat dan pulihkan pasangan cadangan OpenBao Raft dan PostgreSQL yang dienkripsi dengan age.
+  </Card>
+  <Card title="Observabilitas">
+    Kirim hanya kolom audit yang diizinkan ke Loki serta sediakan metrik Prometheus dan dasbor Grafana.
+  </Card>
+</CardGrid>
+
+## Dua paket
+
+| Paket | Tag rilis | Target | Cara pemasangan |
+| --- | --- | --- | --- |
+| CLI `xenkeep` | `vX.Y.Z` | Linux dan macOS, x86_64 dan aarch64 | Mesin operator; instal dengan skrip atau arsip rilis yang telah diverifikasi. |
+| `xenkeep-guest` | `guest-vX.Y.Z` | Linux musl statis, x86_64 dan aarch64 | Cloud-init menginstal versi yang dikunci dalam `versions.lock.yaml`. Jangan menginstalnya secara manual. |
+
+CLI dan biner guest memiliki jalur rilis terpisah agar versinya dapat dikunci dan diperbarui secara independen.
+
+## Verifikasi setiap unduhan
+
+Setiap arsip rilis dilengkapi berkas SHA-256, bundel cosign tanpa kunci, bukti asal-usul build GitHub, dan SBOM SPDX. Checksum mendeteksi perubahan byte; tanda tangan dan bukti asal-usul memungkinkan Anda memverifikasi siapa yang membuat arsip dan alur kerja yang digunakan. Ikuti [panduan verifikasi](/id/reference/verifying-releases/).

@@ -1,0 +1,80 @@
+---
+title: Provision XCP-ng with secrets, SSO and DNS built in.
+description: Provision XCP-ng VMs with OpenBao, Keycloak, DNS, encrypted backups and observability from one Rust CLI.
+template: splash
+hero:
+  title: Provision XCP-ng with secrets, SSO and DNS built in.
+  tagline: Provision XCP-ng VMs with OpenBao secrets, PKI and SSH CA, Keycloak OIDC, DNS, backups and observability from one Rust CLI.
+  image:
+    alt: xenkeep keep tower and keyhole mark
+    dark: ../../assets/logo-dark.svg
+    light: ../../assets/logo-light.svg
+  actions:
+    - text: Quick start
+      link: /getting-started/quickstart/
+      icon: right-arrow
+    - text: GitHub
+      link: https://github.com/nizarfadlan/xenkeep
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+:::caution[Alpha software]
+xenkeep is alpha and is not production-ready. Review the configuration, recovery plan, and security procedures before connecting it to real infrastructure.
+:::
+
+## Install and provision
+
+Install the CLI, prepare `config.yaml` from the [example](https://github.com/nizarfadlan/xenkeep/blob/main/config.example.yaml), and replace every `REPLACE` value before provisioning.
+
+```sh
+curl -fsSL https://xenkeep.nizarfadlan.dev/install.sh | sh
+
+xenkeep provision infra --acknowledge-custody
+xenkeep provision idp
+xenkeep provision oidc
+xenkeep vm create app01
+xenkeep ssh app01
+```
+
+The first infrastructure bootstrap needs `XOA_TOKEN` only until the XO API token is migrated to OpenBao. The [quick start](/getting-started/quickstart/) shows the hidden-input flow and when to unset it.
+
+The installer checks the release checksum. Use the [release verification guide](/reference/verifying-releases/) to verify signatures and build provenance independently.
+
+## What xenkeep manages
+
+<CardGrid stagger>
+  <Card title="VM lifecycle">
+    Create, enroll, list, and destroy VMs through Xen Orchestra, with DNS registration.
+  </Card>
+  <Card title="OpenBao secrets">
+    Bootstrap Shamir or three-node Raft with Transit auto-unseal; manage KV, PKI, SSH CA, and AppRole.
+  </Card>
+  <Card title="Guest enrollment">
+    Deliver a wrapped, single-use SecretID through cloud-init and run the OpenBao Agent on guests.
+  </Card>
+  <Card title="Identity and access">
+    Manage Keycloak realms, clients, groups, and users; configure OIDC for OpenBao, XO, and Grafana; issue signed SSH certificates with `xenkeep ssh`.
+  </Card>
+  <Card title="Encrypted recovery">
+    Create and restore age-encrypted, paired OpenBao Raft and PostgreSQL backups.
+  </Card>
+  <Card title="Observability">
+    Ship allowlisted audit fields to Loki and provide Prometheus metrics and Grafana dashboards.
+  </Card>
+</CardGrid>
+
+## Two packages
+
+| Package | Release tag | Targets | Delivery |
+| --- | --- | --- | --- |
+| `xenkeep` CLI | `vX.Y.Z` | Linux and macOS, x86_64 and aarch64 | Operator machine; install with the script or a verified release archive. |
+| `xenkeep-guest` | `guest-vX.Y.Z` | Static Linux musl, x86_64 and aarch64 | Cloud-init installs the version pinned in `versions.lock.yaml`. Do not install it by hand. |
+
+The CLI and guest binary have separate release streams so each can be pinned and updated independently.
+
+## Verify every download
+
+Each release archive has a SHA-256 file, a cosign keyless bundle, GitHub build provenance, and an SPDX SBOM. Checksums detect changed bytes; signatures and provenance let you verify who built the archive and from which workflow. Follow the [verification guide](/reference/verifying-releases/).
