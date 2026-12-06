@@ -398,11 +398,12 @@ pub async fn dns_request(
     host_alias: &str,
     input: &[u8],
 ) -> Result<Vec<u8>> {
+    let command = format!("sudo -n {} dns-manager", crate::pins::GUEST_BIN);
     let output = management_request(
         config,
         host,
         host_alias,
-        "sudo -n /usr/local/sbin/xenkeep-dns-manager",
+        &command,
         &[input],
         RequestLimits {
             max_input: 1024 * 1024,
@@ -426,11 +427,12 @@ pub async fn openbao_install_request(
             "OpenBao installer request exceeds limit".into(),
         ));
     }
+    let command = format!("sudo -n {} openbao-install", crate::pins::GUEST_BIN);
     let output = management_request(
         config,
         &address.to_string(),
         host_alias,
-        "sudo -n /usr/local/sbin/xenkeep-openbao-install",
+        &command,
         &[input],
         RequestLimits {
             max_input: 1024 * 1024,
@@ -447,11 +449,15 @@ pub async fn postgresql_backup_db_request(
     address: IpAddr,
     host_alias: &str,
 ) -> Result<Vec<u8>> {
+    let command = format!(
+        "sudo -n {} postgresql-recovery backup-db",
+        crate::pins::GUEST_BIN
+    );
     let output = management_request(
         config,
         &address.to_string(),
         host_alias,
-        "sudo -n /usr/local/libexec/postgresql-recovery.py backup-db",
+        &command,
         &[],
         RequestLimits {
             max_input: 0,
@@ -468,11 +474,15 @@ pub async fn postgresql_backup_globals_request(
     address: IpAddr,
     host_alias: &str,
 ) -> Result<Vec<u8>> {
+    let command = format!(
+        "sudo -n {} postgresql-recovery backup-globals",
+        crate::pins::GUEST_BIN
+    );
     let output = management_request(
         config,
         &address.to_string(),
         host_alias,
-        "sudo -n /usr/local/libexec/postgresql-recovery.py backup-globals",
+        &command,
         &[],
         RequestLimits {
             max_input: 0,
@@ -489,11 +499,15 @@ pub async fn postgresql_check_empty_request(
     address: IpAddr,
     host_alias: &str,
 ) -> Result<()> {
+    let command = format!(
+        "sudo -n {} postgresql-recovery check-empty",
+        crate::pins::GUEST_BIN
+    );
     let output = management_request(
         config,
         &address.to_string(),
         host_alias,
-        "sudo -n /usr/local/libexec/postgresql-recovery.py check-empty",
+        &command,
         &[],
         RequestLimits {
             max_input: 0,
@@ -523,11 +537,15 @@ pub async fn postgresql_restore_request(
     }
     let header = postgres_restore_header(password.len(), globals.len(), dump.len())?;
     let parts: [&[u8]; 4] = [&header, password, globals, dump];
+    let command = format!(
+        "sudo -n {} postgresql-recovery restore",
+        crate::pins::GUEST_BIN
+    );
     let output = management_request(
         config,
         &address.to_string(),
         host_alias,
-        "sudo -n /usr/local/libexec/postgresql-recovery.py restore",
+        &command,
         &parts,
         RequestLimits {
             max_input: header.len() + password.len() + globals.len() + dump.len(),
@@ -555,23 +573,11 @@ impl HumanSshSession {
             .map_err(|_| Error::Transport("cannot create private SSH directory".into()))?;
         std::fs::set_permissions(directory.path(), std::fs::Permissions::from_mode(0o700))
             .map_err(|_| Error::Transport("cannot protect SSH directory".into()))?;
-        let executable = match config.secrets.kind {
-            crate::config::SecretsKind::Openbao => "bao",
-            crate::config::SecretsKind::Vault => "vault",
+        let (executable, component) = match config.secrets.kind {
+            crate::config::SecretsKind::Openbao => ("bao", "openbao"),
+            crate::config::SecretsKind::Vault => ("vault", "vault-test"),
         };
-        let lock: serde_yaml::Value =
-            serde_yaml::from_str(include_str!("../../../versions.lock.yaml"))
-                .map_err(|_| Error::InvalidConfig("invalid tool version lock".into()))?;
-        let component = if executable == "bao" {
-            "openbao"
-        } else {
-            "vault-test"
-        };
-        let pinned = lock["components"][component]["version"]
-            .as_str()
-            .ok_or_else(|| {
-                Error::UnsupportedCapability("OIDC helper has no exact version pin".into())
-            })?;
+        let pinned = crate::pins::version(component)?;
         let version = timeout(
             Duration::from_secs(5),
             Command::new(executable)
@@ -754,15 +760,15 @@ pub async fn identity_install_request(
     input: &[u8],
 ) -> Result<()> {
     let command = if idp {
-        "sudo -n /usr/local/libexec/xenkeep-idp"
+        format!("sudo -n {} idp-install", crate::pins::GUEST_BIN)
     } else {
-        "sudo -n /usr/local/libexec/xenkeep-obs"
+        format!("sudo -n {} obs-install", crate::pins::GUEST_BIN)
     };
     let output = management_request(
         config,
         &address.to_string(),
         host_alias,
-        command,
+        &command,
         &[input],
         RequestLimits {
             max_input: 4 * 1024 * 1024,

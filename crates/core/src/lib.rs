@@ -10,6 +10,7 @@ pub mod enrollment;
 pub mod hardening;
 pub mod infra;
 pub mod model;
+pub mod pins;
 pub mod ssh;
 
 pub use config::Config;

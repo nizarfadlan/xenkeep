@@ -5,7 +5,6 @@ use serde::Serialize;
 
 use crate::{EnrollmentRequest, Error, MachineEnrollment, Result, SecretValue};
 
-const GUEST_SCRIPT: &str = include_str!("../../../assets/guest-enroll.sh");
 const AGENT_CONFIG: &str = include_str!("../../../assets/agent.hcl");
 const SERVER_CONFIG: &str = include_str!("../../../assets/openbao.hcl");
 const SERVER_SERVICE: &str = include_str!("../../../assets/openbao.service");
@@ -40,6 +39,9 @@ pub struct GuestPublicConfig {
     pub bootstrap_authorized_key: String,
     pub agent_archive_url: String,
     pub agent_archive_sha256: String,
+    pub guest_version: String,
+    pub guest_archive_url: String,
+    pub guest_archive_sha256: String,
     pub kv_mount: String,
     pub kv_prefix: String,
     pub reload_services: Vec<GuestService>,
@@ -81,13 +83,14 @@ impl WriteFile {
 struct CloudInit<'a> {
     hostname: &'a str,
     fqdn: &'a str,
+    packages: [&'static str; 2],
     manage_etc_hosts: bool,
     ssh_deletekeys: bool,
     ssh_genkeytypes: [&'static str; 2],
     ssh_authorized_keys: [&'a str; 1],
     users: Vec<serde_json::Value>,
     write_files: Vec<WriteFile>,
-    runcmd: Vec<Vec<&'static str>>,
+    runcmd: Vec<Vec<String>>,
 }
 
 fn invalid(message: &str) -> Error {
@@ -205,6 +208,14 @@ fn validate(
             .agent_archive_sha256
             .bytes()
             .all(|c| c.is_ascii_hexdigit())
+        || public.guest_version.is_empty()
+        || public.guest_version.contains('x')
+        || !https(&public.guest_archive_url, true)
+        || public.guest_archive_sha256.len() != 64
+        || !public
+            .guest_archive_sha256
+            .bytes()
+            .all(|c| c.is_ascii_hexdigit())
         || !path(&public.kv_mount)
         || !path(&public.kv_prefix)
         || !public.ca_pem.contains("-----BEGIN CERTIFICATE-----")
@@ -229,14 +240,15 @@ fn validate(
 
 fn template(contents: &str, destination: &str) -> Result<String> {
     Ok(format!(
-        "template {{\n  contents = {}\n  destination = {}\n  perms = \"0600\"\n  backup = false\n  error_on_missing_key = true\n  exec {{\n    command = [\"/usr/local/libexec/xenkeep-enroll\", \"reload\"]\n    timeout = \"180s\"\n  }}\n}}\n",
+        "template {{\n  contents = {}\n  destination = {}\n  perms = \"0600\"\n  backup = false\n  error_on_missing_key = true\n  exec {{\n    command = [\"{}\", \"enroll\", \"reload\"]\n    timeout = \"180s\"\n  }}\n}}\n",
         hcl(contents)?,
         hcl(destination)?,
+        crate::pins::GUEST_BIN,
     ))
 }
 
 /// Render only after enrollment issuance, never during plan/dry-run. Requires a Debian cloud-init
-/// template with Python 3, systemd, CA trust and outbound verified HTTPS to the approved archive.
+/// template with systemd, curl, CA trust and outbound verified HTTPS to github.com.
 /// The returned bytes contain the intentionally delegated single-use wrapper, not a machine SecretID.
 pub fn render_cloud_init(
     request: &EnrollmentRequest,
@@ -330,7 +342,11 @@ pub fn render_cloud_init(
         WriteFile::new("/etc/xenkeep/agent.hcl", "0600", agent),
         WriteFile::new("/var/lib/xenkeep/role-id", "0600", &enrollment.role_id),
         WriteFile::new("/var/lib/xenkeep/wrapping-token", "0600", wrapper),
-        WriteFile::new("/usr/local/libexec/xenkeep-enroll", "0700", GUEST_SCRIPT),
+        WriteFile::new(
+            "/usr/local/libexec/xenkeep-guest-fetch",
+            "0700",
+            include_str!("../../../assets/guest-fetch.sh"),
+        ),
         WriteFile::new("/etc/ssh/trusted-user-ca.pub", "0644", &public.ssh_user_ca),
         WriteFile::new(
             "/etc/ssh/sshd_config.d/40-xenkeep.conf",
@@ -340,7 +356,7 @@ pub fn render_cloud_init(
         WriteFile::new(
             "/etc/systemd/system/xenkeep-enroll.service",
             "0644",
-            ENROLL_SERVICE,
+            enroll_service(),
         ),
         WriteFile::new(
             "/etc/systemd/system/xenkeep-agent.service",
@@ -350,7 +366,7 @@ pub fn render_cloud_init(
         WriteFile::new(
             "/etc/systemd/system/xenkeep-register.service",
             "0644",
-            REGISTER_SERVICE,
+            register_service(),
         ),
         WriteFile::new(
             "/etc/systemd/system/xenkeep-register.timer",
@@ -360,31 +376,6 @@ pub fn render_cloud_init(
     ];
     if !public.reload_services.is_empty() {
         for (name, content, permissions) in [
-            (
-                "xenkeep-idp",
-                include_str!("../../../assets/idp-install.sh"),
-                "0700",
-            ),
-            (
-                "xenkeep-obs",
-                include_str!("../../../assets/obs-install.sh"),
-                "0700",
-            ),
-            (
-                "deployment.py",
-                include_str!("../../../assets/deployment.py"),
-                "0600",
-            ),
-            (
-                "postgresql-bootstrap.sh",
-                include_str!("../../../assets/postgresql-bootstrap.sh"),
-                "0700",
-            ),
-            (
-                "postgresql-recovery.py",
-                include_str!("../../../assets/postgresql-recovery.py"),
-                "0700",
-            ),
             (
                 "keycloak.service",
                 include_str!("../../../assets/keycloak.service"),
@@ -442,7 +433,7 @@ pub fn render_cloud_init(
                 content,
             ));
         }
-        files.push(WriteFile::new("/etc/sudoers.d/xenkeep-identity", "0440", format!("{} ALL=(root) NOPASSWD: /usr/local/libexec/xenkeep-idp \"\", /usr/local/libexec/xenkeep-obs \"\", /usr/local/libexec/postgresql-recovery.py backup-db, /usr/local/libexec/postgresql-recovery.py backup-globals, /usr/local/libexec/postgresql-recovery.py check-empty, /usr/local/libexec/postgresql-recovery.py restore\n", public.management_user)));
+        files.push(WriteFile::new("/etc/sudoers.d/xenkeep-identity", "0440", format!("{} ALL=(root) NOPASSWD: {} idp-install, {} obs-install, {} postgresql-recovery backup-db, {} postgresql-recovery backup-globals, {} postgresql-recovery check-empty, {} postgresql-recovery restore\n", public.management_user, crate::pins::GUEST_BIN, crate::pins::GUEST_BIN, crate::pins::GUEST_BIN, crate::pins::GUEST_BIN, crate::pins::GUEST_BIN, crate::pins::GUEST_BIN)));
     }
     for principal in ["ops", "admin", "root"] {
         files.push(WriteFile::new(
@@ -458,6 +449,7 @@ pub fn render_cloud_init(
     let cloud = CloudInit {
         hostname: &request.vm_name,
         fqdn: &request.fqdn,
+        packages: ["curl", "ca-certificates"],
         manage_etc_hosts: true,
         ssh_deletekeys: true,
         ssh_genkeytypes: ["ed25519", "rsa"],
@@ -470,34 +462,45 @@ pub fn render_cloud_init(
         write_files: files,
         runcmd: vec![
             vec![
-                "/usr/bin/install",
-                "-d",
-                "-m",
-                "0700",
-                "/var/lib/xenkeep",
-                "/var/lib/xenkeep/tls",
-                "/var/lib/xenkeep/rendered",
-            ],
-            vec!["/usr/bin/systemctl", "daemon-reload"],
-            vec![
-                "/usr/bin/systemctl",
-                "enable",
-                "--now",
-                "xenkeep-enroll.service",
+                "/usr/bin/install".into(),
+                "-d".into(),
+                "-m".into(),
+                "0700".into(),
+                "/var/lib/xenkeep".into(),
+                "/var/lib/xenkeep/tls".into(),
+                "/var/lib/xenkeep/rendered".into(),
             ],
             vec![
-                "/usr/bin/systemctl",
-                "enable",
-                "--now",
-                "xenkeep-agent.service",
+                "/bin/sh".into(),
+                "/usr/local/libexec/xenkeep-guest-fetch".into(),
+                public.guest_version.clone(),
+                public.guest_archive_url.clone(),
+                public.guest_archive_sha256.clone(),
+            ],
+            vec!["/usr/bin/systemctl".into(), "daemon-reload".into()],
+            vec![
+                "/usr/bin/systemctl".into(),
+                "enable".into(),
+                "--now".into(),
+                "xenkeep-enroll.service".into(),
             ],
             vec![
-                "/usr/bin/systemctl",
-                "enable",
-                "--now",
-                "xenkeep-register.timer",
+                "/usr/bin/systemctl".into(),
+                "enable".into(),
+                "--now".into(),
+                "xenkeep-agent.service".into(),
             ],
-            vec!["/usr/bin/systemctl", "reload", "ssh.service"],
+            vec![
+                "/usr/bin/systemctl".into(),
+                "enable".into(),
+                "--now".into(),
+                "xenkeep-register.timer".into(),
+            ],
+            vec![
+                "/usr/bin/systemctl".into(),
+                "reload".into(),
+                "ssh.service".into(),
+            ],
         ],
     };
     // JSON is a YAML subset; cloud-init handles these bytes without any shell interpolation.
@@ -555,16 +558,26 @@ pub fn render_openbao_service(management_cidr: &str) -> Result<String> {
     Ok(SERVER_SERVICE.replace("@@MANAGEMENT_CIDR@@", &network.to_string()))
 }
 
-const ENROLL_SERVICE: &str = "[Unit]\nDescription=One-shot wrapped machine enrollment\nWants=network-online.target\nAfter=network-online.target\nBefore=xenkeep-agent.service\n[Service]\nType=oneshot\nExecStart=/usr/local/libexec/xenkeep-enroll install\nRemainAfterExit=true\nUMask=0077\nTimeoutStartSec=180\n[Install]\nWantedBy=multi-user.target\n";
+fn enroll_service() -> String {
+    format!(
+        "[Unit]\nDescription=One-shot wrapped machine enrollment\nWants=network-online.target\nAfter=network-online.target\nBefore=xenkeep-agent.service\n[Service]\nType=oneshot\nExecStart={} enroll install\nRemainAfterExit=true\nUMask=0077\nTimeoutStartSec=180\n[Install]\nWantedBy=multi-user.target\n",
+        crate::pins::GUEST_BIN
+    )
+}
 const AGENT_SERVICE: &str = "[Unit]\nDescription=Machine secrets and certificate Agent\nRequires=xenkeep-enroll.service\nAfter=xenkeep-enroll.service network-online.target\nWants=network-online.target\n[Service]\nType=simple\nUser=root\nExecStart=/usr/local/bin/bao agent -config=/etc/xenkeep/agent.hcl -log-level=error\nRestart=on-failure\nRestartSec=5\nRuntimeDirectory=xenkeep\nRuntimeDirectoryMode=0700\nUMask=0077\nStandardOutput=null\nStandardError=null\n[Install]\nWantedBy=multi-user.target\n";
-const REGISTER_SERVICE: &str = "[Unit]\nDescription=Record current machine revocation handles\nAfter=xenkeep-agent.service\n[Service]\nType=oneshot\nExecStart=/usr/local/libexec/xenkeep-enroll register\nUMask=0077\nTimeoutStartSec=90\n";
+fn register_service() -> String {
+    format!(
+        "[Unit]\nDescription=Record current machine revocation handles\nAfter=xenkeep-agent.service\n[Service]\nType=oneshot\nExecStart={} enroll register\nUMask=0077\nTimeoutStartSec=90\n",
+        crate::pins::GUEST_BIN
+    )
+}
 const REGISTER_TIMER: &str = "[Unit]\nDescription=Reconcile machine revocation handles\n[Timer]\nOnBootSec=15\nOnUnitActiveSec=15\nUnit=xenkeep-register.service\n[Install]\nWantedBy=timers.target\n";
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::{DeploymentId, SecretPath, WrappingTokenAccessor};
-    use std::{process::Command, time::Duration};
+    use std::time::Duration;
 
     fn fixture() -> (EnrollmentRequest, MachineEnrollment, GuestPublicConfig) {
         let deployment = DeploymentId("lab-deployment".into());
@@ -600,6 +613,9 @@ mod tests {
             bootstrap_authorized_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIbreakglass".into(),
             agent_archive_url: "https://github.com/openbao/openbao/releases/download/v2.7.3/openbao_2.7.3_linux_amd64.tar.gz".into(),
             agent_archive_sha256: "131df9a21cf3dd2dff47107110b369c9974cbdaa482bcbc723b81b3403c68ecd".into(),
+            guest_version: "0.1.0".into(),
+            guest_archive_url: "https://github.com/nizarfadlan/xenkeep/releases/download/guest-v0.1.0/xenkeep-guest-v0.1.0-x86_64-unknown-linux-musl.tar.gz".into(),
+            guest_archive_sha256: "752e09418cbd407f6113f47dcf07e9072d783bf308d67d487d3a0952a4c66b7b".into(),
             kv_mount: "custom-kv".into(),
             kv_prefix: "custom-prefix".into(),
             reload_services: vec![],
@@ -612,27 +628,6 @@ mod tests {
     fn document(secret: &SecretValue) -> serde_json::Value {
         serde_json::from_slice(&secret.expose_at_transport_boundary()["#cloud-config\n".len()..])
             .unwrap()
-    }
-
-    fn python_case(case: &str) {
-        // Execute the asset's actual pure validation/enrollment functions, without main or a guest.
-        let python = GUEST_SCRIPT
-            .split_once("<<'PY'\n")
-            .unwrap()
-            .1
-            .split_once("\ntry:\n    main()")
-            .unwrap()
-            .0;
-        let output = Command::new("python3")
-            .arg("-c")
-            .arg(format!("{python}\n{case}"))
-            .output()
-            .expect("Python 3 is required for guest asset regression tests");
-        assert!(
-            output.status.success(),
-            "guest validation failed: {}",
-            String::from_utf8_lossy(&output.stderr)
-        );
     }
 
     #[test]
@@ -759,73 +754,37 @@ mod tests {
     }
 
     #[test]
-    fn guest_rejects_wrong_path_expiry_and_single_use_machine_credentials() {
-        python_case(
-            r#"
-expected = 'auth/approle/role/vm-test/secret-id'
-now = datetime.datetime.now(datetime.timezone.utc)
-good = {'creation_path': expected, 'creation_ttl': 600, 'creation_time': now.isoformat()}
-validate_lookup(good, expected)
-for bad in [dict(good, creation_path='auth/other'), dict(good, creation_ttl=0), dict(good, creation_time=(now-datetime.timedelta(seconds=601)).isoformat()), {}]:
-    try:
-        validate_lookup(bad, expected)
-        raise AssertionError('invalid wrapping metadata accepted')
-    except Incident:
-        pass
-valid = {'secret_id': 'durable-machine-id', 'secret_id_accessor': 'secretid-accessor', 'secret_id_num_uses': 0, 'secret_id_ttl': 0}
-validate_secret(valid)
-for bad in [{}, dict(valid, secret_id=''), dict(valid, secret_id_num_uses=1), dict(valid, secret_id_ttl=600), dict(valid, secret_id_num_uses=False)]:
-    try:
-        validate_secret(bad)
-        raise AssertionError('non-durable or missing credential accepted')
-    except Incident:
-        pass
-"#,
+    fn guest_fetch_precedes_enrollment_service_in_cloud_init() {
+        let (request, enrollment, public) = fixture();
+        let cloud = document(&render_cloud_init(&request, &enrollment, &public).unwrap());
+        let runcmd = cloud["runcmd"].as_array().unwrap();
+        let fetch = runcmd
+            .iter()
+            .position(|command| {
+                command
+                    .as_array()
+                    .and_then(|args| args.get(1))
+                    .is_some_and(|path| path == "/usr/local/libexec/xenkeep-guest-fetch")
+            })
+            .unwrap();
+        let enroll = runcmd
+            .iter()
+            .position(|command| {
+                command
+                    .as_array()
+                    .is_some_and(|args| args.iter().any(|arg| arg == "xenkeep-enroll.service"))
+            })
+            .unwrap();
+        assert_eq!(runcmd[fetch][0], "/bin/sh");
+        assert_eq!(
+            runcmd[fetch][2].as_str(),
+            Some(public.guest_version.as_str())
         );
-    }
-
-    #[test]
-    fn guest_commits_durable_secretid_and_never_replays_ambiguous_unwrap() {
-        python_case(
-            r#"
-os.umask(0o077)
-with tempfile.TemporaryDirectory() as directory:
-    BASE = pathlib.Path(directory)
-    (BASE/'wrapping-token').write_text('single-use-wrapper')
-    calls = []
-    cfg = {'wrapping_creation_path': 'auth/approle/role/vm-test/secret-id'}
-    def request(cfg, path, token, body=None, method=None):
-        calls.append(path)
-        if path == 'sys/wrapping/lookup':
-            return {'data': {'creation_path': cfg['wrapping_creation_path'], 'creation_ttl': 600, 'creation_time': datetime.datetime.now(datetime.timezone.utc).isoformat()}}
-        return {'data': {'secret_id': 'durable-id', 'secret_id_accessor': 'separate-accessor', 'secret_id_num_uses': 0, 'secret_id_ttl': 0}}
-    enroll(cfg)
-    assert (BASE/'secret-id').read_text() == 'durable-id'
-    assert (BASE/'secret-id').stat().st_mode & 0o777 == 0o600
-    assert (BASE/'secret-id-accessor').read_text() == 'separate-accessor'
-    assert not (BASE/'wrapping-token').exists()
-    assert calls == ['sys/wrapping/lookup', 'sys/wrapping/unwrap']
-    enroll(cfg)
-    assert calls == ['sys/wrapping/lookup', 'sys/wrapping/unwrap']
-with tempfile.TemporaryDirectory() as directory:
-    BASE = pathlib.Path(directory)
-    (BASE/'wrapping-token').write_text('single-use-wrapper')
-    unwraps = []
-    def request(cfg, path, token, body=None, method=None):
-        if path == 'sys/wrapping/lookup':
-            return {'data': {'creation_path': cfg['wrapping_creation_path'], 'creation_ttl': 600, 'creation_time': datetime.datetime.now(datetime.timezone.utc).isoformat()}}
-        unwraps.append(path)
-        raise Incident('ambiguous timeout')
-    for attempt in range(2):
-        try:
-            enroll(cfg)
-            raise AssertionError('ambiguous unwrap accepted')
-        except Incident:
-            pass
-    assert unwraps == ['sys/wrapping/unwrap']
-    assert not (BASE/'secret-id').exists()
-"#,
+        assert_eq!(
+            runcmd[fetch][3].as_str(),
+            Some(public.guest_archive_url.as_str())
         );
+        assert!(fetch < enroll);
     }
 
     #[test]

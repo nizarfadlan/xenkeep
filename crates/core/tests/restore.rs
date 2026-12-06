@@ -27,7 +27,7 @@ const VALUES: [&[u8]; 7] = [
     b"tls-test-private-key-and-certificate-bundle",
     b"PGDMP\x01custom-dump-with-keycloak-test-user-and-credentials",
     b"CREATE ROLE keycloak; -- test-global-role-attributes",
-    b"format: 1\ncomponents:\n  openbao:\n    version: '2.7.3'\n  keycloak:\n    version: '26.8.2'\n  postgresql:\n    version: '18.7'\n",
+    b"format: 2\nstatus: resolved\nplatforms: [linux-amd64, linux-arm64]\ncomponents:\n  openbao:\n    version: '2.7.3'\n  keycloak:\n    version: '26.8.2'\n  postgresql:\n    version: '18.7'\n",
     b"Keycloak_test_password_0123456789-AB",
 ];
 
@@ -322,7 +322,7 @@ fn manifest_format_versions_digests_and_transit_reference_are_strictly_checked()
             .contains("backup Transit reference does not match its seal type")
     );
     let mut files = members();
-    files[5].1 = b"format: 1\ncomponents:\n  openbao:\n    version: '2.x'\n".to_vec();
+    files[5].1 = b"format: 2\nstatus: resolved\nplatforms: [linux-amd64, linux-arm64]\ncomponents:\n  openbao:\n    version: '2.x'\n".to_vec();
     let mut changed = manifest;
     changed
         .sha256

@@ -537,7 +537,7 @@ pub async fn execute(cli: Cli) -> Result<()> {
         && !cli.dry_run
         && config.stages.idp.is_enabled()
     {
-        xenkeep_core::infra::identity_install_preflight()?;
+        xenkeep_core::infra::identity_install_preflight(&config)?;
         prepare_identity_credentials(&config, &backend).await?;
     }
     let engine = xenkeep_core::engine::SecretsEngine::new(lifecycle, backend, infrastructure);

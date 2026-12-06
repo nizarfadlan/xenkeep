@@ -12,6 +12,7 @@ versions:
   node-exporter: "1.13.1"
 xo:
   url: https://xo.example.invalid
+  platform: linux-amd64  # linux-arm64 needs an XCP-ng ARM host
   # Break-glass: store XO local admin at <kv_mount>/<kv_prefix>/xo/admin (username, password) with "xenkeep secrets set".
   token_path: secret/xenkeep/xo/api
   pool: REPLACE-pool-uuid

@@ -502,7 +502,7 @@ struct LockedComponent {
 fn component_versions(bytes: &[u8]) -> Result<BTreeMap<String, String>> {
     let lock: VersionLock =
         serde_yaml::from_slice(bytes).map_err(|_| invalid("invalid backup version lock"))?;
-    if lock.format != 1 || lock.components.len() > 64 {
+    if lock.format != 2 || lock.components.len() > 64 {
         return Err(invalid("unsupported backup version lock"));
     }
     let versions = lock
