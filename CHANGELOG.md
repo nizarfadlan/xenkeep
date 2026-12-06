@@ -7,6 +7,7 @@ All notable changes to xenkeep are documented here. This project follows [Keep a
 ### Added
 
 - Add the first static guest binary, `xenkeep-guest`, and install the enrollment helper as `xenkeep-enroll`.
+- Add native guest commands for DNS, enrollment, identity, service installation, and PostgreSQL recovery; publish independent signed and attested guest archives with checksums and SBOMs.
 - Run IdP access reconciliation through the pinned `xenkeep-guest` binary and remove the legacy Python script.
 - Documentation, architecture decision records and AGENTS.md for contributors and AI agents.
 - Pinned Rust toolchain (`rust-toolchain.toml`, 1.100.1) and workspace `rust-version`; CI installs the pinned toolchain.
