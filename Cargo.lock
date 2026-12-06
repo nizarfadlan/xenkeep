@@ -3211,7 +3211,7 @@ dependencies = [
 name = "xenkeep-cli"
 version = "0.1.0"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "clap",
  "keyring",
  "serde",
@@ -3261,7 +3261,7 @@ name = "xenkeep-secrets"
 version = "0.1.0"
 dependencies = [
  "age",
- "base64 0.22.1",
+ "base64 0.23.1",
  "keyring",
  "reqwest",
  "serde",
