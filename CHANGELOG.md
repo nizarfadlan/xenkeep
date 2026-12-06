@@ -7,6 +7,7 @@ All notable changes to xenkeep are documented here. This project follows [Keep a
 ### Added
 
 - Documentation, architecture decision records and AGENTS.md for contributors and AI agents.
+- Pinned Rust toolchain (`rust-toolchain.toml`, 1.100.1) and workspace `rust-version`; CI installs the pinned toolchain.
 - VM create, enroll, list, and destroy through Xen Orchestra, with DNS registration.
 - OpenBao init and unseal: Shamir, or Raft with three nodes plus Transit auto-unseal.
 - KV, PKI, SSH CA, and AppRole, with wrapped SecretID delivered through cloud-init and the OpenBao Agent on guests.

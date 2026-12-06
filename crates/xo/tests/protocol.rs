@@ -166,7 +166,7 @@ impl Server {
             .with_no_client_auth()
             .with_single_cert(
                 vec![certificate.cert.der().clone()],
-                PrivatePkcs8KeyDer::from(certificate.key_pair.serialize_der()).into(),
+                PrivatePkcs8KeyDer::from(certificate.signing_key.serialize_der()).into(),
             )
             .unwrap();
         let ca = std::env::temp_dir().join(format!(
@@ -467,7 +467,7 @@ async fn authenticated_schema_is_hashed_cached_and_wss_normalized() {
     let schema = xo_7c91201_read_contract().to_string();
     let expected = {
         use sha2::{Digest, Sha256};
-        format!("{:x}", Sha256::digest(schema.as_bytes()))
+        hex::encode(Sha256::digest(schema.as_bytes()))
     };
     let server = Server::new(move |_| Reply {
         status: 200,

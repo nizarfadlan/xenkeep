@@ -373,7 +373,7 @@ fn persist_ca_recovery(config: &Config, ca: &PemMaterial) -> Result<String> {
         }
         let encrypted = fs::read(&recovery_path)
             .map_err(|_| Error::Conflict("OpenBao CA recovery package is unreadable".into()))?;
-        return Ok(format!("{:x}", Sha256::digest(&encrypted)));
+        return Ok(hex::encode(Sha256::digest(&encrypted)));
     }
     if config.secrets.recovery.age_recipients.len() != 5 {
         return Err(Error::InvalidConfig(
@@ -399,7 +399,7 @@ fn persist_ca_recovery(config: &Config, ca: &PemMaterial) -> Result<String> {
     fs::File::open(parent)
         .and_then(|file| file.sync_all())
         .map_err(|_| Error::Transport("TLS recovery directory fsync failed".into()))?;
-    Ok(format!("{:x}", Sha256::digest(&encrypted)))
+    Ok(hex::encode(Sha256::digest(&encrypted)))
 }
 
 fn ensure_ca(config: &Config) -> Result<PemMaterial> {

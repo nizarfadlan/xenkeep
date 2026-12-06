@@ -352,7 +352,7 @@ pub fn enrollment_marker(deployment: &DeploymentId, vm_name: &str) -> String {
     digest.update(deployment.0.as_bytes());
     digest.update([0]);
     digest.update(vm_name.as_bytes());
-    format!("{:x}", digest.finalize())
+    hex::encode(digest.finalize())
 }
 
 pub fn machine_role(vm_name: &str) -> String {
