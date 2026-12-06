@@ -3232,6 +3232,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "xenkeep-guest"
+version = "0.1.0"
+dependencies = [
+ "tempfile",
+]
+
+[[package]]
 name = "xenkeep-kc"
 version = "0.1.0"
 dependencies = [

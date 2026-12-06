@@ -6,6 +6,7 @@ All notable changes to xenkeep are documented here. This project follows [Keep a
 
 ### Added
 
+- Add the first static guest binary, `xenkeep-guest`, and install the enrollment helper as `xenkeep-enroll`.
 - Documentation, architecture decision records and AGENTS.md for contributors and AI agents.
 - Pinned Rust toolchain (`rust-toolchain.toml`, 1.100.1) and workspace `rust-version`; CI installs the pinned toolchain.
 - VM create, enroll, list, and destroy through Xen Orchestra, with DNS registration.

@@ -46,8 +46,33 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  guest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install
+      - run: rustup target add x86_64-unknown-linux-musl
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --locked -p xenkeep-guest --target x86_64-unknown-linux-musl
+      - name: Package guest archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          target=x86_64-unknown-linux-musl
+          archive="xenkeep-guest-${GITHUB_REF_NAME}-${target}.tar.gz"
+          file "target/${target}/release/xenkeep-guest" | grep -Eq 'static(-pie)? linked'
+          mkdir -p dist stage
+          install -m 0755 "target/${target}/release/xenkeep-guest" stage/
+          tar -C stage --owner=0 --group=0 --numeric-owner -czf "dist/${archive}" xenkeep-guest
+          (cd dist && shasum -a 256 "${archive}" > "${archive}.sha256")
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-guest
+          path: dist/*
+          if-no-files-found: error
+
   publish:
-    needs: build
+    needs: [build, guest]
     runs-on: ubuntu-latest
     permissions:
       contents: write
