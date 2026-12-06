@@ -1,6 +1,6 @@
 # ADR-0006: Guest logic in a Rust binary
 
-- Status: Accepted
+- Status: Accepted; amended by [ADR-0007](0007-rust-guest-delivery-and-release-streams.md)
 - Date: 2026-12-07
 
 ## Context
