@@ -406,11 +406,6 @@ pub fn render_cloud_init(
                 "0600",
             ),
             (
-                "access-reconcile.py",
-                include_str!("../../../assets/access-reconcile.py"),
-                "0700",
-            ),
-            (
                 "access-reconcile.service",
                 include_str!("../../../assets/access-reconcile.service"),
                 "0600",
