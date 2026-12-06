@@ -41,7 +41,7 @@ jobs:
           cp LICENSE README.md config.example.yaml stage/
           tar -C stage -czf "dist/${archive}" xenkeep LICENSE README.md config.example.yaml
           shasum -a 256 "dist/${archive}" > "dist/${archive}.sha256"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-${{ matrix.target }}
           path: dist/*
