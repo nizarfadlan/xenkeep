@@ -1342,7 +1342,13 @@ impl SecretBackend for VaultClient {
         self.kv_patch(
             &guest_path,
             version,
-            &BTreeMap::from([("phase".into(), SecretValue::new(b"active".to_vec()))]),
+            &BTreeMap::from([
+                ("phase".into(), SecretValue::new(b"active".to_vec())),
+                (
+                    "vm_name".into(),
+                    SecretValue::new(request.vm_name.as_bytes().to_vec()),
+                ),
+            ]),
         )
         .await?;
         let bytes = self.raw(Method::POST,&["auth","approle","role",&role,"secret-id"],Some(json!({"metadata":json!({"request_marker":request.request_marker}).to_string()})),None,true,None).await?.ok_or_else(malformed)?;
