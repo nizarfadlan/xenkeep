@@ -43,14 +43,36 @@ jobs:
       - run: cargo test --workspace
 
   guest-musl:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            os: ubuntu-latest
+            platform: linux/amd64
+          - target: aarch64-unknown-linux-musl
+            os: ubuntu-24.04-arm
+            platform: linux/arm64
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
       - run: rustup toolchain install
-      - run: rustup target add x86_64-unknown-linux-musl
+      - run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - run: rustup target add ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
-      - run: cargo build --locked -p xenkeep-guest --target x86_64-unknown-linux-musl
-      - run: file target/x86_64-unknown-linux-musl/debug/xenkeep-guest | grep -Eq 'static(-pie)? linked'
+      - run: cargo build --locked -p xenkeep-guest --target ${{ matrix.target }}
+      - run: file target/${{ matrix.target }}/debug/xenkeep-guest | grep -Eq 'static(-pie)? linked'
+  guest-smoke:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux/amd64
+          - os: ubuntu-24.04-arm
+            platform: linux/arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/guest-smoke.sh ${{ matrix.platform }}
   deny:
     runs-on: ubuntu-latest
     steps:
