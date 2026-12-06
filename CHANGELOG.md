@@ -1,0 +1,15 @@
+# Changelog
+
+All notable changes to xenkeep are documented here. This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added
+
+- Documentation, architecture decision records and AGENTS.md for contributors and AI agents.
+- VM create, enroll, list, and destroy through Xen Orchestra, with DNS registration.
+- OpenBao init and unseal: Shamir, or Raft with three nodes plus Transit auto-unseal.
+- KV, PKI, SSH CA, and AppRole, with wrapped SecretID delivered through cloud-init and the OpenBao Agent on guests.
+- Keycloak realm, clients, groups, and users; OIDC login for OpenBao, XO, and Grafana; `xenkeep ssh` signed certificates.
+- Encrypted backup and restore (age) of the OpenBao Raft snapshot plus PostgreSQL.
+- Audit log shipping to Loki, plus Prometheus and Grafana.

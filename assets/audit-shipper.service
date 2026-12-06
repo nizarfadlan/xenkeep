@@ -1,0 +1,34 @@
+[Unit]
+Description=Sanitized OpenBao audit delivery (local audit remains independent)
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/var/log/openbao/audit.json
+ConditionPathExists=/etc/xenkeep/audit-alloy.conf
+ConditionPathExists=/etc/xenkeep/audit-shipper.env
+
+[Service]
+# The spool is root-owned, writable by OpenBao's group, never by this shipper.
+User=root
+Group=root
+EnvironmentFile=/etc/xenkeep/audit-shipper.env
+ExecStart=/opt/xenkeep/alloy/alloy-linux-amd64 run --storage.path=/var/lib/audit-shipper --server.http.listen-addr=127.0.0.1:12346 /etc/xenkeep/audit-alloy.conf
+Restart=on-failure
+RestartSec=5
+StateDirectory=audit-shipper
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+CapabilityBoundingSet=
+ReadOnlyPaths=/var/log/openbao
+ReadWritePaths=/var/lib/audit-shipper
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

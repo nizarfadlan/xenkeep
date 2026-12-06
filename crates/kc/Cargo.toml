@@ -1,0 +1,23 @@
+[package]
+name = "xenkeep-kc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Keycloak Admin REST adapter for xenkeep"
+publish.workspace = true
+
+[dependencies]
+xenkeep-core = { path = "../core" }
+serde_json.workspace = true
+url.workspace = true
+tokio.workspace = true
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+
+[dev-dependencies]
+rcgen = "0.14"
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+
+[lints]
+workspace = true

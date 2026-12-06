@@ -1,0 +1,24 @@
+[package]
+name = "xenkeep-xo"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Authenticated Xen Orchestra REST transport for xenkeep"
+publish.workspace = true
+
+[dependencies]
+xenkeep-core = { path = "../core" }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde_json = "1"
+sha2 = "0.10"
+tokio = { version = "1", features = ["sync", "time"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+rcgen = "0.13"
+
+[lints]
+workspace = true

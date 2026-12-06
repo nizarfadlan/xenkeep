@@ -1,0 +1,39 @@
+[Unit]
+Description=OpenBao TLS Raft server
+Requires=xenkeep-openbao-firewall.service
+After=network-online.target xenkeep-openbao-firewall.service
+ConditionPathExists=/etc/openbao/tls/server.key
+ConditionPathExists=/etc/openbao/tls/server.crt
+
+[Service]
+Type=notify
+User=openbao
+Group=openbao
+ExecStart=/usr/local/bin/bao server -config=/etc/openbao/openbao.hcl
+ExecReload=/bin/kill -HUP $MAINPID
+KillSignal=SIGINT
+TimeoutStopSec=90
+Restart=on-failure
+RestartSec=5
+StateDirectory=openbao
+StateDirectoryMode=0700
+UMask=0077
+LimitNOFILE=65536
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+LockPersonality=true
+IPAddressDeny=any
+IPAddressAllow=localhost
+IPAddressAllow=@@MANAGEMENT_CIDR@@
+ReadWritePaths=/var/lib/openbao /var/log/openbao
+
+[Install]
+WantedBy=multi-user.target

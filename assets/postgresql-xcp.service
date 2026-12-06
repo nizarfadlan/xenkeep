@@ -1,0 +1,29 @@
+[Unit]
+Description=PostgreSQL 18 loopback-only Keycloak database
+After=local-fs.target
+[Service]
+Type=simple
+User=postgres
+Group=postgres
+ExecStart=/opt/xenkeep/postgresql/bin/postgres -D /var/lib/postgresql/data
+ExecReload=/bin/kill -HUP $MAINPID
+KillSignal=SIGINT
+TimeoutStopSec=120
+Restart=on-failure
+RuntimeDirectory=postgresql-xcp
+RuntimeDirectoryMode=0700
+StateDirectory=postgresql
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ReadWritePaths=/var/lib/postgresql /run/postgresql-xcp
+[Install]
+WantedBy=multi-user.target

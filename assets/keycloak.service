@@ -1,0 +1,32 @@
+[Unit]
+Description=Keycloak 26 production identity provider
+After=network-online.target postgresql-xcp.service
+Requires=postgresql-xcp.service
+[Service]
+Type=simple
+User=keycloak
+Group=keycloak
+Environment=JAVA_HOME=/opt/xenkeep/java21
+EnvironmentFile=/etc/keycloak/database.env
+EnvironmentFile=-/etc/keycloak/bootstrap.env
+ExecStart=/opt/xenkeep/keycloak/bin/kc.sh --config-file=/etc/keycloak/keycloak.conf start --optimized
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=180
+TimeoutStopSec=60
+StateDirectory=keycloak
+WorkingDirectory=/var/lib/keycloak
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ReadWritePaths=/var/lib/keycloak
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,24 @@
+[Unit]
+Description=Reconcile authoritative human access and revoke stale sessions
+After=network-online.target keycloak.service xenkeep-agent.service
+Wants=network-online.target xenkeep-agent.service
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/bin/flock --nonblock /run/xenkeep-access/lock /usr/local/libexec/access-reconcile.py
+TimeoutStartSec=55
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RuntimeDirectory=xenkeep-access
+StateDirectory=xenkeep
+StateDirectoryMode=0700
+ReadWritePaths=/run/xenkeep-access /var/lib/xenkeep

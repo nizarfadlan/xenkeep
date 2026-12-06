@@ -1,0 +1,93 @@
+# Replace every REPLACE value and null address before use. This is not a lab target.
+# Credential references identify protected stores; never put tokens/passwords here.
+versions:
+  openbao: "2.7.3"
+  keycloak: "26.8.2"
+  postgresql: "18.7"
+  coredns: "1.15.0"
+  grafana: "13.3.2"
+  prometheus: "3.16.0"
+  loki: "3.7.11"
+  alloy: "1.22.0"
+  node-exporter: "1.13.1"
+xo:
+  url: https://xo.example.invalid
+  # Break-glass: store XO local admin at <kv_mount>/<kv_prefix>/xo/admin (username, password) with "xenkeep secrets set".
+  token_path: secret/xenkeep/xo/api
+  pool: REPLACE-pool-uuid
+  template: REPLACE-debian13-template-uuid
+  network: REPLACE-network-uuid
+  sr: REPLACE-sr-uuid
+management:
+  user: provisioner
+  identity_ref: keychain:xenkeep/REPLACE-ssh
+  known_hosts: /REPLACE/operator/known_hosts
+tls:
+  ca_bundle: /REPLACE/operator/ca.pem
+stages:
+  infra: enabled
+  idp: enabled
+  oidc: enabled
+infra:
+  host: infra01
+  address: null
+  profile: infrastructure
+dns:
+  zone: infra.internal
+  cidr: REPLACE-management-cidr
+  host: infra01
+  hosts_file: /etc/xenkeep/hosts
+  gateway: REPLACE-gateway
+  resolver: null
+secrets:
+  kind: openbao
+  addr: https://infra01.infra.internal:8200
+  host: infra01
+  kv_mount: secret
+  kv_prefix: xenkeep
+  unseal: manual
+  recovery:
+    age_recipients: [REPLACE-age-recipient-1, REPLACE-age-recipient-2, REPLACE-age-recipient-3, REPLACE-age-recipient-4, REPLACE-age-recipient-5]
+    root_token_age_recipient: REPLACE-age-root-recipient
+    output: /REPLACE/custody/encrypted-init.json
+  raft:
+    members: []
+    # For a new three-node deployment, set unseal: transit and replace members with:
+    # members:
+    #   - { host: infra01, address: REPLACE-infra01-ip }
+    #   - { host: infra02, address: REPLACE-infra02-ip }
+    #   - { host: infra03, address: REPLACE-infra03-ip }
+  # Required for unseal: transit; must be an independent OpenBao/Vault Transit service.
+  transit: null
+keycloak:
+  host: idp01
+  public_host: sso
+  address: null
+  profile: identity
+  realm: infra
+  groups: [infra-admins, infra-operators, infra-viewers]
+observability:
+  host: obs01
+  public_host: grafana
+  address: null
+  profile: observability
+profiles:
+  infrastructure: { vcpu: 2, memory_gb: 4, disk_gb: 32 }
+  identity: { vcpu: 4, memory_gb: 8, disk_gb: 64 }
+  observability: { vcpu: 4, memory_gb: 8, disk_gb: 128 }
+  workload: { vcpu: 2, memory_gb: 2, disk_gb: 20 }
+vms:
+  - name: app01
+    profile: workload
+    secrets: [db]
+    ssh_principals: [ops]
+    reload: app.service
+  - name: parked01
+    profile: workload
+    secrets: []
+    ssh_principals: [ops]
+    enabled: none
+backup:
+  directory: /REPLACE/backups
+  recipients: [REPLACE-age-public-recipient]
+  retain_count: 7

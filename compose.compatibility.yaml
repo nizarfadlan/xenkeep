@@ -1,0 +1,32 @@
+services:
+  openbao:
+    image: docker.io/openbao/openbao@sha256:ba4b133eb9586630024e71a617e66f37f29cc3534cdd46a6233e098ceded8dc9
+    command:
+      - server
+      - -dev-tls
+      - -dev-listen-address=0.0.0.0:8200
+      - -dev-tls-cert-dir=/compat/tls
+      - -dev-no-store-token
+    environment:
+      BAO_DEV_ROOT_TOKEN_ID: ${XENKEEP_OPENBAO_TOKEN:?set a disposable OpenBao dev token}
+    ports:
+      - "127.0.0.1:18200:8200"
+    volumes:
+      - ./target/compatibility/openbao:/compat/tls
+    restart: unless-stopped
+
+  vault:
+    image: docker.io/hashicorp/vault@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6
+    command:
+      - server
+      - -dev-tls
+      - -dev-listen-address=0.0.0.0:8200
+      - -dev-tls-cert-dir=/compat/tls
+      - -dev-no-store-token
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: ${XENKEEP_VAULT_TOKEN:?set a disposable Vault dev token}
+    ports:
+      - "127.0.0.1:28200:8200"
+    volumes:
+      - ./target/compatibility/vault:/compat/tls
+    restart: unless-stopped

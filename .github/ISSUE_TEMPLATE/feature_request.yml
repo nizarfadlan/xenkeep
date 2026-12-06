@@ -1,0 +1,33 @@
+name: Feature request
+description: Propose a capability or improvement for xenkeep.
+title: "feat: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem should this solve?
+      description: Describe the user need and its impact.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: Describe the behavior or workflow you want.
+    validations:
+      required: true
+  - type: dropdown
+    id: milestone
+    attributes:
+      label: Related roadmap milestone
+      options:
+        - v0.1
+        - v0.2
+        - v0.3
+        - v0.4
+        - v0.5
+        - v0.6
+        - none
+    validations:
+      required: true
