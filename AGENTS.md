@@ -4,7 +4,7 @@ Rules for AI agents and humans changing xenkeep. Architecture decisions live in 
 
 ## Architecture invariants
 
-1. **Layering** ([ADR-0002](docs/decisions/0002-layered-workspace.md)). Dependencies point inward only: `cli` -> `xo`/`secrets`/`kc` -> `core`. `core` owns lifecycle sequencing, contracts (traits, models, config) and never performs network I/O itself. Adapter crates never depend on each other. The CLI only parses arguments and builds transports.
+1. **Layering** ([ADR-0002](docs/decisions/0002-layered-workspace.md)). Dependencies point inward only: `cli` -> `xo`/`secrets`/`kc` -> `core`; `guest` -> `core`. `core` owns lifecycle sequencing, contracts (traits, models, config) and never performs network I/O itself. Adapter crates never depend on each other. The CLI only parses arguments and builds transports.
 2. **Secret custody** ([ADR-0003](docs/decisions/0003-secret-custody.md)). No secret in `config.yaml`, env vars (after bootstrap), argv, logs, error messages or `Debug` output. Use `SecretValue`, the OS keychain and age encryption. Never add a plaintext fallback.
 3. **Pinned supply chain** ([ADR-0004](docs/decisions/0004-pinned-component-versions.md)). Component versions, URLs and digests come only from `versions.lock.yaml`. Never hardcode a version or use `latest`. A null pin blocks installation.
 4. **Safe Rust** ([ADR-0005](docs/decisions/0005-safe-rust-and-quality-gates.md)). `unsafe` is forbidden. No `unwrap`/`expect` on external input. Errors use the shared `Error` type; messages must not embed transport response bodies.
@@ -48,6 +48,7 @@ Fix lint causes; use `#[allow]` only for a proven false positive with a one-line
 | `crates/secrets` | OpenBao/Vault client, Raft, audit |
 | `crates/kc` | Keycloak and Grafana adapters |
 | `crates/cli` | `xenkeep` binary |
+| `crates/guest` | `xenkeep-guest` binary run on provisioned VMs |
 | `assets/` | Guest scripts, units and configs embedded in the binary |
 | `versions.lock.yaml` | Pinned component versions and digests |
 | `docs/decisions/` | Architecture decision records |

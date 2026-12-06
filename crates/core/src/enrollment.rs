@@ -229,7 +229,7 @@ fn validate(
 
 fn template(contents: &str, destination: &str) -> Result<String> {
     Ok(format!(
-        "template {{\n  contents = {}\n  destination = {}\n  perms = \"0600\"\n  backup = false\n  error_on_missing_key = true\n  exec {{\n    command = [\"/usr/local/libexec/xenkeep-guest\", \"reload\"]\n    timeout = \"180s\"\n  }}\n}}\n",
+        "template {{\n  contents = {}\n  destination = {}\n  perms = \"0600\"\n  backup = false\n  error_on_missing_key = true\n  exec {{\n    command = [\"/usr/local/libexec/xenkeep-enroll\", \"reload\"]\n    timeout = \"180s\"\n  }}\n}}\n",
         hcl(contents)?,
         hcl(destination)?,
     ))
@@ -330,7 +330,7 @@ pub fn render_cloud_init(
         WriteFile::new("/etc/xenkeep/agent.hcl", "0600", agent),
         WriteFile::new("/var/lib/xenkeep/role-id", "0600", &enrollment.role_id),
         WriteFile::new("/var/lib/xenkeep/wrapping-token", "0600", wrapper),
-        WriteFile::new("/usr/local/libexec/xenkeep-guest", "0700", GUEST_SCRIPT),
+        WriteFile::new("/usr/local/libexec/xenkeep-enroll", "0700", GUEST_SCRIPT),
         WriteFile::new("/etc/ssh/trusted-user-ca.pub", "0644", &public.ssh_user_ca),
         WriteFile::new(
             "/etc/ssh/sshd_config.d/40-xenkeep.conf",
@@ -560,9 +560,9 @@ pub fn render_openbao_service(management_cidr: &str) -> Result<String> {
     Ok(SERVER_SERVICE.replace("@@MANAGEMENT_CIDR@@", &network.to_string()))
 }
 
-const ENROLL_SERVICE: &str = "[Unit]\nDescription=One-shot wrapped machine enrollment\nWants=network-online.target\nAfter=network-online.target\nBefore=xenkeep-agent.service\n[Service]\nType=oneshot\nExecStart=/usr/local/libexec/xenkeep-guest install\nRemainAfterExit=true\nUMask=0077\nTimeoutStartSec=180\n[Install]\nWantedBy=multi-user.target\n";
+const ENROLL_SERVICE: &str = "[Unit]\nDescription=One-shot wrapped machine enrollment\nWants=network-online.target\nAfter=network-online.target\nBefore=xenkeep-agent.service\n[Service]\nType=oneshot\nExecStart=/usr/local/libexec/xenkeep-enroll install\nRemainAfterExit=true\nUMask=0077\nTimeoutStartSec=180\n[Install]\nWantedBy=multi-user.target\n";
 const AGENT_SERVICE: &str = "[Unit]\nDescription=Machine secrets and certificate Agent\nRequires=xenkeep-enroll.service\nAfter=xenkeep-enroll.service network-online.target\nWants=network-online.target\n[Service]\nType=simple\nUser=root\nExecStart=/usr/local/bin/bao agent -config=/etc/xenkeep/agent.hcl -log-level=error\nRestart=on-failure\nRestartSec=5\nRuntimeDirectory=xenkeep\nRuntimeDirectoryMode=0700\nUMask=0077\nStandardOutput=null\nStandardError=null\n[Install]\nWantedBy=multi-user.target\n";
-const REGISTER_SERVICE: &str = "[Unit]\nDescription=Record current machine revocation handles\nAfter=xenkeep-agent.service\n[Service]\nType=oneshot\nExecStart=/usr/local/libexec/xenkeep-guest register\nUMask=0077\nTimeoutStartSec=90\n";
+const REGISTER_SERVICE: &str = "[Unit]\nDescription=Record current machine revocation handles\nAfter=xenkeep-agent.service\n[Service]\nType=oneshot\nExecStart=/usr/local/libexec/xenkeep-enroll register\nUMask=0077\nTimeoutStartSec=90\n";
 const REGISTER_TIMER: &str = "[Unit]\nDescription=Reconcile machine revocation handles\n[Timer]\nOnBootSec=15\nOnUnitActiveSec=15\nUnit=xenkeep-register.service\n[Install]\nWantedBy=timers.target\n";
 
 #[cfg(test)]
