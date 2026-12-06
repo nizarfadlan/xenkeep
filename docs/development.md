@@ -1,6 +1,6 @@
 # Development
 
-Requires Rust stable, Python 3 (asset tests) and Docker (compatibility suite).
+Requires the Rust toolchain pinned in `rust-toolchain.toml` (rustup installs it on first `cargo` run; bump it deliberately in a PR), Python 3 (asset tests) and Docker (compatibility suite).
 
 ```sh
 cargo fmt --all -- --check

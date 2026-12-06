@@ -58,7 +58,7 @@ pub fn deployment_identity(config: &Config, inventory: &ResolvedInventory) -> Re
     origin.set_fragment(None);
     let identity = serde_json::to_vec(&(origin.as_str(), &inventory.pool_id, &config.dns.zone))
         .map_err(|_| Error::InvalidConfig("cannot encode deployment identity".into()))?;
-    Ok(DeploymentId(format!("{:x}", Sha256::digest(identity))))
+    Ok(DeploymentId(hex::encode(Sha256::digest(identity))))
 }
 
 /// Phase-one VM and DNS sequencing. Planning never invokes the guest transport.

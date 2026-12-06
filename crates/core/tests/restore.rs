@@ -324,10 +324,9 @@ fn manifest_format_versions_digests_and_transit_reference_are_strictly_checked()
     let mut files = members();
     files[5].1 = b"format: 1\ncomponents:\n  openbao:\n    version: '2.x'\n".to_vec();
     let mut changed = manifest;
-    changed.sha256.insert(
-        NAMES[5].into(),
-        format!("{:x}", Sha256::digest(&files[5].1)),
-    );
+    changed
+        .sha256
+        .insert(NAMES[5].into(), hex::encode(Sha256::digest(&files[5].1)));
     encrypted(&path, &identity, &archive(&changed, &files));
     assert!(read_encrypted_backup(&path, key.expose_secret()).is_err());
 }
@@ -692,10 +691,9 @@ fn paired_database_password_bounds_round_trip_and_reject_unsafe_bytes() {
         let mut files = members();
         files[6].1 = password;
         let mut changed = manifest.clone();
-        changed.sha256.insert(
-            NAMES[6].into(),
-            format!("{:x}", Sha256::digest(&files[6].1)),
-        );
+        changed
+            .sha256
+            .insert(NAMES[6].into(), hex::encode(Sha256::digest(&files[6].1)));
         encrypted(&path, &identity, &archive(&changed, &files));
         assert!(read_encrypted_backup(&path, key.expose_secret()).is_err());
     }

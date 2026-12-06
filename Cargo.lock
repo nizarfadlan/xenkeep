@@ -1967,19 +1967,6 @@ dependencies = [
 
 [[package]]
 name = "rcgen"
-version = "0.13.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "75e669e5202259b5314d1ea5397316ad400819437857b90861765f24c4cf80a2"
-dependencies = [
- "pem",
- "ring",
- "rustls-pki-types",
- "time",
- "yasna",
-]
-
-[[package]]
-name = "rcgen"
 version = "0.14.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "10b99e0098aa4082912d4c649628623db6aba77335e4f4569ff5083a6448b32e"
@@ -3211,7 +3198,7 @@ dependencies = [
 name = "xenkeep-cli"
 version = "0.1.0"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "clap",
  "keyring",
  "serde",
@@ -3230,12 +3217,13 @@ name = "xenkeep-core"
 version = "0.1.0"
 dependencies = [
  "age",
+ "hex",
  "ipnet",
  "keyring",
  "serde",
  "serde_json",
  "serde_yaml",
- "sha2 0.10.9",
+ "sha2 0.11.0",
  "tar",
  "tempfile",
  "thiserror 2.0.21",
@@ -3247,7 +3235,7 @@ dependencies = [
 name = "xenkeep-kc"
 version = "0.1.0"
 dependencies = [
- "rcgen 0.14.7",
+ "rcgen",
  "reqwest",
  "serde_json",
  "tokio",
@@ -3261,7 +3249,7 @@ name = "xenkeep-secrets"
 version = "0.1.0"
 dependencies = [
  "age",
- "base64 0.22.1",
+ "base64 0.23.1",
  "keyring",
  "reqwest",
  "serde",
@@ -3278,10 +3266,11 @@ dependencies = [
 name = "xenkeep-xo"
 version = "0.1.0"
 dependencies = [
- "rcgen 0.13.2",
+ "hex",
+ "rcgen",
  "reqwest",
  "serde_json",
- "sha2 0.10.9",
+ "sha2 0.11.0",
  "tokio",
  "tokio-rustls",
  "xenkeep-core",

@@ -425,7 +425,7 @@ impl Client {
                 }
                 Ok(Schema {
                     document,
-                    digest: format!("{:x}", Sha256::digest(&bytes)),
+                    digest: hex::encode(Sha256::digest(&bytes)),
                 })
             })
             .await
