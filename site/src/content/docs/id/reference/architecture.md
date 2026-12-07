@@ -34,7 +34,7 @@ flowchart TD
     xo --> core
     secrets --> core
     kc --> core
-    guest[xenkeep-guest (mandiri)]
+    guest["xenkeep-guest (mandiri)"]
 ```
 
 | Crate | Tanggung jawab | Larangan |

@@ -1,0 +1,71 @@
+/* Adapted from sockudo/crabkit website (Apache-2.0). */
+:root {
+  --sl-font: var(--xk-font);
+  --sl-font-mono: var(--xk-mono);
+  --sl-text-h1: 2.5rem;
+  --sl-content-width: 46rem;
+
+  --sl-color-accent-low: #3b2314;
+  --sl-color-accent: #f97316;
+  --sl-color-accent-high: #fed7aa;
+  --sl-color-white: #ffffff;
+  --sl-color-gray-1: #e7ecf3;
+  --sl-color-gray-2: #c4cdd9;
+  --sl-color-gray-3: #9aa7b8;
+  --sl-color-gray-4: #5d6f83;
+  --sl-color-gray-5: #2a3850;
+  --sl-color-gray-6: #19243a;
+  --sl-color-black: #0b1220;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #ffedd5;
+  --sl-color-accent: #c2410c;
+  --sl-color-accent-high: #7c2d12;
+  --sl-color-white: #0f172a;
+  --sl-color-gray-1: #1e293b;
+  --sl-color-gray-2: #334155;
+  --sl-color-gray-3: #526070;
+  --sl-color-gray-4: #8a97a6;
+  --sl-color-gray-5: #c9d1db;
+  --sl-color-gray-6: #eceef2;
+  --sl-color-gray-7: #f5f6f8;
+  --sl-color-black: #ffffff;
+}
+
+.sl-markdown-content h1,
+.sl-markdown-content h2,
+.sl-markdown-content h3,
+h1#_top {
+  font-variation-settings: 'opsz' 48;
+  letter-spacing: -0.015em;
+}
+
+.site-title {
+  view-transition-name: xk-brand;
+  color: var(--sl-color-white);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.site-title img {
+  height: 1.6rem;
+  width: auto;
+}
+
+.sl-markdown-content table {
+  font-size: 0.92em;
+}
+
+.sl-markdown-content td:has(> strong:only-child) {
+  white-space: nowrap;
+}
+
+.sl-markdown-content pre.mermaid {
+  display: flex;
+  justify-content: center;
+  padding: 1.25rem;
+  background: var(--sl-color-gray-6);
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 12px;
+}

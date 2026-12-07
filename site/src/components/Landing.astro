@@ -1,0 +1,162 @@
+---
+/* Adapted from sockudo/crabkit website (Apache-2.0). */
+import Base from '../layouts/Base.astro';
+import Terminal from './Terminal.astro';
+import type { Lang } from '../i18n/landing';
+import { copy, docs } from '../i18n/landing';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const text = copy[lang];
+---
+
+<Base lang={lang} title={text.title} description={text.description}>
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <h1><span>{text.hero.lines[0]}</span> <span>{text.hero.lines[1]}</span></h1>
+        <p class="lede">{text.hero.lede}</p>
+        <div class="cta">
+          <a class="btn primary" href={docs(lang, '/getting-started/quickstart/')}>{text.hero.quickstart}</a>
+          <a class="btn" href="https://github.com/nizarfadlan/xenkeep">{text.hero.github}</a>
+        </div>
+        <p class="meta">{text.hero.meta}</p>
+      </div>
+      <Terminal lang={lang} />
+    </div>
+  </section>
+
+  <section class="strip">
+    <div class="wrap">
+      <p>{text.strip}</p>
+    </div>
+  </section>
+
+  <section class="section" id="manages">
+    <div class="wrap">
+      <div class="section-head narrow" data-reveal>
+        <h2>{text.manages.title}</h2>
+        <p>{text.manages.intro}</p>
+      </div>
+      <dl class="beyond">
+        {text.manages.items.map((item) => (
+          <div data-reveal>
+            <dt>{item.title}</dt>
+            <dd set:html={item.body} />
+          </div>
+        ))}
+      </dl>
+    </div>
+  </section>
+
+  <section class="section alt" id="packages">
+    <div class="wrap">
+      <div class="section-head narrow" data-reveal>
+        <h2>{text.packages.title}</h2>
+        <p>{text.packages.intro}</p>
+      </div>
+      <div class="table-wrap" data-reveal>
+        <table class="compare">
+          <thead>
+            <tr>{text.packages.headers.map((header) => <th scope="col">{header}</th>)}</tr>
+          </thead>
+          <tbody>
+            {text.packages.rows.map((row) => (
+              <tr>
+                <th scope="row"><code>{row.package}</code></th>
+                <td><code>{row.tag}</code></td>
+                <td>{row.targets}</td>
+                <td set:html={row.delivery} />
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="verify">
+    <div class="wrap two">
+      <div class="section-head" data-reveal>
+        <h2>{text.verify.title}</h2>
+        <p>{text.verify.intro}</p>
+        <p class="small"><a href={docs(lang, '/reference/verifying-releases/')}>{text.verify.link}</a></p>
+      </div>
+      <ol class="steps" data-reveal>
+        {text.verify.steps.map((step) => (
+          <li><strong>{step.lead}</strong>{step.body}</li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section install" id="install">
+    <div class="wrap">
+      <div class="section-head narrow" data-reveal>
+        <h2>{text.install.title}</h2>
+        <p>{text.install.intro}</p>
+      </div>
+      <div class="install-box" data-reveal>
+        <div class="tabs" role="tablist" aria-label={text.install.tablist}>
+          <button role="tab" aria-selected="true" aria-controls="t-script" id="tab-script">{text.install.scriptTab}</button>
+          <button role="tab" aria-selected="false" aria-controls="t-source" id="tab-source" tabindex="-1">{text.install.sourceTab}</button>
+        </div>
+        <div class="panel" role="tabpanel" id="t-script" aria-labelledby="tab-script">
+          <pre><code><span class="c">{text.install.scriptComment}</span>{'\n'}{text.install.scriptCommand}{'\n'}{text.install.scriptVersion}</code></pre>
+        </div>
+        <div class="panel" role="tabpanel" id="t-source" aria-labelledby="tab-source" hidden>
+          <pre><code><span class="c">{text.install.sourceComment}</span>{'\n'}{text.install.sourceCommand}</code></pre>
+        </div>
+        <button
+          class="copy"
+          type="button"
+          data-copy
+          data-copy-label={text.install.copy}
+          data-copied-label={text.install.copied}
+        >{text.install.copy}</button>
+      </div>
+      <p
+        class="small after"
+        set:html={text.install.note.replace('{quickstart}', docs(lang, '/getting-started/quickstart/'))}
+      />
+    </div>
+  </section>
+</Base>
+
+<script>
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('.tabs [role="tab"]')];
+  const select = (t: HTMLButtonElement) => {
+    for (const o of tabs) {
+      const on = o === t;
+      o.setAttribute('aria-selected', String(on));
+      o.tabIndex = on ? 0 : -1;
+      document.getElementById(o.getAttribute('aria-controls')!)!.hidden = !on;
+    }
+  };
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => select(t));
+    t.addEventListener('keydown', (e) => {
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      const n = tabs[(i + d + tabs.length) % tabs.length];
+      select(n);
+      n.focus();
+    });
+  });
+
+  document.querySelector<HTMLButtonElement>('[data-copy]')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget as HTMLButtonElement;
+    const panel = document.querySelector<HTMLElement>('.install-box .panel:not([hidden]) code');
+    if (!panel) return;
+    const text = [...panel.childNodes]
+      .filter((n) => !(n instanceof HTMLElement && n.classList.contains('c')))
+      .map((n) => n.textContent)
+      .join('')
+      .trim();
+    await navigator.clipboard.writeText(text);
+    btn.textContent = btn.dataset.copiedLabel ?? 'Copied';
+    setTimeout(() => (btn.textContent = btn.dataset.copyLabel ?? 'Copy'), 1600);
+  });
+</script>

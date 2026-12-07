@@ -1,0 +1,30 @@
+---
+/* Adapted from sockudo/crabkit website (Apache-2.0). */
+import type { Lang } from '../i18n/landing';
+import { copy, docs } from '../i18n/landing';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const text = copy[lang].footer;
+---
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div>
+      <p class="footer-brand">xenkeep</p>
+      <p class="muted">{text.blurb}</p>
+    </div>
+    <nav aria-label="Footer">
+      <a href={docs(lang, '/getting-started/install/')}>{text.documentation}</a>
+      <a href={docs(lang, '/getting-started/quickstart/')}>{text.quickstart}</a>
+      <a href={docs(lang, '/reference/verifying-releases/')}>{text.verify}</a>
+      <a href="https://github.com/nizarfadlan/xenkeep">{text.github}</a>
+      <a href="https://github.com/nizarfadlan/xenkeep/releases">{text.downloads}</a>
+    </nav>
+  </div>
+  <div class="wrap">
+    <p class="fine">{text.fine}</p>
+  </div>
+</footer>
