@@ -1,15 +1,31 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import mermaid from 'astro-mermaid';
 
 export default defineConfig({
 	site: 'https://xenkeep.nizarfadlan.dev',
 	integrations: [
+		mermaid({ theme: 'neutral', autoTheme: true, enableLog: false }),
 		starlight({
 			title: 'xenkeep',
 			logo: { light: './src/assets/logo-light.svg', dark: './src/assets/logo-dark.svg' },
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/nizarfadlan/xenkeep' }],
 			editLink: { baseUrl: 'https://github.com/nizarfadlan/xenkeep/edit/main/site/' },
-			customCss: ['./src/styles/custom.css'],
+			customCss: [
+				'@fontsource-variable/bricolage-grotesque/opsz.css',
+				'@fontsource-variable/jetbrains-mono',
+				'./src/styles/tokens.css',
+				'./src/styles/starlight.css',
+			],
+			favicon: '/favicon.svg',
+			lastUpdated: false,
+			expressiveCode: {
+				themes: ['github-dark-default', 'github-light-default'],
+				styleOverrides: {
+					borderRadius: '10px',
+					codeFontFamily: "'JetBrains Mono Variable', ui-monospace, monospace",
+				},
+			},
 			defaultLocale: 'root',
 			locales: {
 				root: { label: 'English', lang: 'en' },

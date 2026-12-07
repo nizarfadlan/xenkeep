@@ -1,0 +1,31 @@
+---
+/* Adapted from sockudo/crabkit website (Apache-2.0). */
+import type { Lang } from '../i18n/landing';
+import { copy } from '../i18n/landing';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const text = copy[lang].terminal;
+---
+
+<figure class="term" aria-label={text.label}>
+  <div class="term-bar" aria-hidden="true">
+    <span></span><span></span><span></span>
+    <p>operator</p>
+  </div>
+  <pre class="term-body"><code>{text.commands.map(({ bin, args }) => (
+    <span class="log"><span class="p">$ </span><span class="bin">{bin}</span>{args}{'\n'}</span>
+  ))}</code></pre>
+  <figcaption class="term-note">{text.caption}</figcaption>
+</figure>
+
+<script>
+  const term = document.querySelector<HTMLElement>('.term');
+  if (term && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    term.classList.add('is-run', 'is-static');
+  } else {
+    term?.classList.add('is-run');
+  }
+</script>

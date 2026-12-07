@@ -1,0 +1,52 @@
+/* Adapted from sockudo/crabkit website (Apache-2.0). */
+:root {
+  --xk-font: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+  --xk-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', monospace;
+
+  --xk-paper: #f5f6f8;
+  --xk-surface: #ffffff;
+  --xk-raised: #eceef2;
+  --xk-text: #0f172a;
+  --xk-muted: #526070;
+  --xk-line: #dde2e8;
+  --xk-accent: #c2410c;
+  --xk-accent-strong: #9a3412;
+  --xk-accent-soft: #ffedd5;
+  --xk-tide: #8a97a6;
+  --xk-term: #0f172a;
+  --xk-term-text: #d7dee8;
+
+  --xk-radius: 12px;
+  --xk-max: 1120px;
+  --xk-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root[data-theme='dark'] {
+  --xk-paper: #0b1220;
+  --xk-surface: #111a2b;
+  --xk-raised: #19243a;
+  --xk-text: #e7ecf3;
+  --xk-muted: #9aa7b8;
+  --xk-line: #23304a;
+  --xk-accent: #f97316;
+  --xk-accent-strong: #fb923c;
+  --xk-accent-soft: #3b2314;
+  --xk-tide: #5d6f83;
+  --xk-term: #070d18;
+}
+
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+  animation-timing-function: var(--xk-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}

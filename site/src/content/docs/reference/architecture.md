@@ -34,7 +34,7 @@ flowchart TD
     xo --> core
     secrets --> core
     kc --> core
-    guest[xenkeep-guest (standalone)]
+    guest["xenkeep-guest (standalone)"]
 ```
 
 | Crate | Owns | Must not |
