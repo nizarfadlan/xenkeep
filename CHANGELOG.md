@@ -7,6 +7,7 @@ All notable changes to xenkeep are documented here. This project follows [Keep a
 ### Added
 
 - Add the bilingual Astro/Starlight documentation site, xenkeep logo, and checksum-verified release installer.
+- Document the Linux CLI's D-Bus runtime dependency.
 - Add the first static guest binary, `xenkeep-guest`, and install the enrollment helper as `xenkeep-enroll`.
 - Add native guest commands for DNS, enrollment, identity, service installation, and PostgreSQL recovery; publish independent signed and attested guest archives with checksums and SBOMs.
 - Select the artifact architecture with `xo.platform` (`linux-amd64` by default).

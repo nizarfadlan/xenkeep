@@ -5,6 +5,8 @@ description: Install the xenkeep CLI with the release script, a verified archive
 
 The `xenkeep` CLI runs on the operator’s Linux or macOS machine. The separate `xenkeep-guest` binary is installed by cloud-init on provisioned guests; it is pinned in `versions.lock.yaml` and should not be installed by hand.
 
+On Linux, the CLI requires the D-Bus runtime library `libdbus-1.so.3` for its Secret Service keychain backend. On Debian 13, install it before running `xenkeep` with `sudo apt install libdbus-1-3`. The installer installs only the CLI binary; it does not install system packages.
+
 ## Use the install script
 
 The script detects Linux or macOS on x86_64 or aarch64, downloads the latest CLI release, checks its SHA-256 file, and installs to `/usr/local/bin` by default. It uses `sudo` only when needed.
