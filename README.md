@@ -58,6 +58,7 @@ flowchart LR
 - An XCP-ng pool managed by Xen Orchestra.
 - A Debian 13 cloud-init VM template.
 - A macOS or Linux operator machine with an OS keychain supported by `keyring`.
+- On Linux, the D-Bus runtime library (`libdbus-1.so.3`; Debian 13 package `libdbus-1-3`) is required by the Secret Service keychain backend.
 - `age` recipients for recovery custody.
 - Rust stable only if you build from source.
 

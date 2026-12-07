@@ -5,6 +5,8 @@ description: Instal CLI xenkeep dengan skrip rilis, arsip terverifikasi, atau Ca
 
 CLI `xenkeep` berjalan pada mesin Linux atau macOS milik operator. Biner `xenkeep-guest` yang terpisah diinstal oleh cloud-init pada guest yang dibuat; versinya dikunci dalam `versions.lock.yaml` dan tidak boleh diinstal secara manual.
 
+Pada Linux, CLI memerlukan library runtime D-Bus `libdbus-1.so.3` untuk backend keychain Secret Service. Di Debian 13, instal paket ini sebelum menjalankan `xenkeep`: `sudo apt install libdbus-1-3`. Skrip instalasi hanya memasang biner CLI, bukan paket sistem.
+
 ## Gunakan skrip instalasi
 
 Skrip mendeteksi Linux atau macOS pada x86_64 atau aarch64, mengunduh rilis CLI terbaru, memeriksa berkas SHA-256-nya, dan secara bawaan menginstalnya ke `/usr/local/bin`. Skrip hanya menggunakan `sudo` bila diperlukan.
